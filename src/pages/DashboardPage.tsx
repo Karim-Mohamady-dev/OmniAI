@@ -10,7 +10,9 @@ import {
   MessageSquare,
   Stethoscope,
 } from 'lucide-react';
+import { ModelBalanceOverview } from '../components/ModelBalanceOverview.tsx';
 import { ModelHealthDashboard } from '../components/ModelHealthDashboard.tsx';
+import { ModelQuotaChart } from '../components/ModelQuotaChart.tsx';
 import { useApp } from '../contexts/AppContext.tsx';
 import { formatRelativeTime } from '../utils/helpers.ts';
 
@@ -59,10 +61,10 @@ export function DashboardPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
             {t('dashboardTitle')}
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
             {t('dashboardSubtitle')}
           </p>
         </div>
@@ -71,7 +73,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={() => setRoute('diagnostics')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#2F2F2F] text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors whitespace-nowrap"
           >
             <Stethoscope className="h-3.5 w-3.5" />
             <span>{t('navDiagnostics')}</span>
@@ -79,7 +81,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={() => setRoute('analytics')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#2F2F2F] text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors whitespace-nowrap"
           >
             <BarChart3 className="h-3.5 w-3.5" />
             <span>{t('navAnalytics')}</span>
@@ -87,7 +89,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={handleQuickChat}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#2F2F2F] text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors whitespace-nowrap"
           >
             <MessageSquare className="h-4 w-4" />
             <span>{t('startChat')}</span>
@@ -95,7 +97,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={() => setRoute('studio')}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-neutral-900 dark:bg-white hover:opacity-90 text-white dark:text-neutral-900 transition-opacity whitespace-nowrap"
           >
             <Code2 className="h-4 w-4" />
             <span>{t('openStudio')}</span>
@@ -105,58 +107,64 @@ export function DashboardPage() {
 
       {/* KPI Strip (Single-Elevation flat bordered surface) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717] p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-neutral-500 dark:text-neutral-400">
             <span>{t('totalConnectedModels')}</span>
-            <Cpu className="h-4 w-4 text-slate-400" />
+            <Cpu className="h-4 w-4 text-neutral-400" />
           </div>
-          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-neutral-900 dark:text-neutral-100">
             {models.length}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
             {enabledModels.length} enabled · mode: {settings.routingMode}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717] p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-neutral-500 dark:text-neutral-400">
             <span>{t('availableModels')}</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-neutral-900 dark:text-neutral-100">
             {readyModels.length}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
             {fallbackHistory.length} fallback switches logged
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717] p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-neutral-500 dark:text-neutral-400">
             <span>{t('activeModel')}</span>
-            <Activity className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <Activity className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <p className="mt-2 text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
+          <p className="mt-2 text-base font-semibold text-neutral-900 dark:text-neutral-100 truncate">
             {activeModel ? activeModel.displayName : 'None configured'}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 truncate">
+          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400 truncate">
             {activeModel ? `${activeModel.providerName} · ${activeModel.modelId}` : 'Add a model to begin'}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717] p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-neutral-500 dark:text-neutral-400">
             <span>{t('totalProjects')}</span>
-            <FolderKanban className="h-4 w-4 text-slate-400" />
+            <FolderKanban className="h-4 w-4 text-neutral-400" />
           </div>
-          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-neutral-900 dark:text-neutral-100">
             {projects.length}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
             {conversations.length} saved conversations
           </p>
         </div>
       </div>
+
+      {/* Models Remaining Balance & Usage Overview */}
+      <ModelBalanceOverview />
+
+      {/* Recharts Token Quota Progress Bars & Ring Visualization */}
+      <ModelQuotaChart onNavigateModels={() => setRoute('models')} />
 
       {/* Model Health & Orchestration Telemetry Dashboard */}
       <ModelHealthDashboard onNavigateModels={() => setRoute('models')} />
@@ -164,22 +172,22 @@ export function DashboardPage() {
       {/* Two-Column Grid: Recent Conversations & Recent Projects + Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Recent Conversations */}
-        <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+        <section className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] overflow-hidden">
+          <div className="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
               {t('recentConversations')}
             </h2>
             <button
               type="button"
               onClick={() => setRoute('chat')}
-              className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              className="text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:underline"
             >
               View All
             </button>
           </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+          <div className="divide-y divide-neutral-100 dark:divide-neutral-800/80">
             {conversations.length === 0 ? (
-              <p className="p-6 text-sm text-slate-500 dark:text-slate-400">
+              <p className="p-6 text-sm text-neutral-500 dark:text-neutral-400">
                 {t('noConversationsYet')}
               </p>
             ) : (
@@ -191,17 +199,17 @@ export function DashboardPage() {
                     setActiveConversationId(conv.id);
                     setRoute('chat');
                   }}
-                  className="w-full px-5 py-3.5 text-start flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                  className="w-full px-5 py-3.5 text-start flex items-center justify-between gap-4 hover:bg-neutral-50 dark:hover:bg-[#2F2F2F]/50 transition-colors"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                    <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100 truncate">
                       {conv.title}
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
                       {conv.messages.length} messages · {formatRelativeTime(conv.updatedAt)}
                     </p>
                   </div>
-                  <ArrowUpRight className="h-4 w-4 text-slate-400 shrink-0" />
+                  <ArrowUpRight className="h-4 w-4 text-neutral-400 shrink-0" />
                 </button>
               ))
             )}
@@ -209,22 +217,22 @@ export function DashboardPage() {
         </section>
 
         {/* Recent Projects & Activity */}
-        <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+        <section className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] overflow-hidden">
+          <div className="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
               {t('recentProjects')}
             </h2>
             <button
               type="button"
               onClick={() => setRoute('projects')}
-              className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              className="text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:underline"
             >
               View All
             </button>
           </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+          <div className="divide-y divide-neutral-100 dark:divide-neutral-800/80">
             {projects.length === 0 ? (
-              <p className="p-6 text-sm text-slate-500 dark:text-slate-400">
+              <p className="p-6 text-sm text-neutral-500 dark:text-neutral-400">
                 {t('noProjectsYet')}
               </p>
             ) : (
@@ -236,35 +244,35 @@ export function DashboardPage() {
                     setActiveProjectId(proj.id);
                     setRoute('studio');
                   }}
-                  className="w-full px-5 py-3.5 text-start flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                  className="w-full px-5 py-3.5 text-start flex items-center justify-between gap-4 hover:bg-neutral-50 dark:hover:bg-[#2F2F2F]/50 transition-colors"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                    <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100 truncate">
                       {proj.name}
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
                       {proj.framework} · {proj.files.length} files · {formatRelativeTime(proj.updatedAt)}
                     </p>
                   </div>
-                  <ArrowUpRight className="h-4 w-4 text-slate-400 shrink-0" />
+                  <ArrowUpRight className="h-4 w-4 text-neutral-400 shrink-0" />
                 </button>
               ))
             )}
           </div>
 
           {recentActivities.length > 0 && (
-            <div className="border-t border-slate-200 dark:border-slate-800 px-5 py-3.5 bg-slate-50/70 dark:bg-slate-950/50">
-              <h3 className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
+            <div className="border-t border-neutral-200 dark:border-neutral-800 px-5 py-3.5 bg-[#F9F9F9] dark:bg-[#212121]/60">
+              <h3 className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-2">
                 {t('recentActivity')}
               </h3>
               <div className="space-y-1.5">
                 {recentActivities.slice(0, 4).map((act) => (
                   <div
                     key={act.id}
-                    className="flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400"
+                    className="flex items-center justify-between gap-3 text-xs text-neutral-500 dark:text-neutral-400"
                   >
                     <span className="truncate">
-                      <strong className="font-medium text-slate-700 dark:text-slate-300">
+                      <strong className="font-medium text-neutral-700 dark:text-neutral-300">
                         {act.projectName}
                       </strong>{' '}
                       · {act.action} — {act.detail}

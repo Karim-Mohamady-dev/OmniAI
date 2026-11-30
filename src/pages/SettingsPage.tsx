@@ -37,7 +37,7 @@ export function SettingsPage() {
     settings,
     updateSettings,
     authUser,
-    databaseConfigured,
+    loginWithGoogle,
     logoutUser,
     syncWorkspaceToCloud,
     pullWorkspaceFromCloud,
@@ -267,9 +267,7 @@ export function SettingsPage() {
         </div>
 
         <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-          {databaseConfigured
-            ? 'Hosted PostgreSQL (DATABASE_URL) detected. Signed-in sessions isolate workspaces, credentials, and usage history per authenticated user.'
-            : 'Personal browser data persists in IndexedDB v3. Switch to Hosted Multi-User to register/sign in with isolated server workspaces and encrypted per-user vaults.'}
+          Choose Local Personal for device-only workspace storage, or switch to Hosted Multi-User and sign in to isolate and sync your workspaces, API credentials, and history across sessions.
         </p>
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 text-xs">
@@ -338,14 +336,35 @@ export function SettingsPage() {
               <span className="text-slate-600 dark:text-slate-300">
                 Not signed in — currently operating in Local Personal workspace mode.
               </span>
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new CustomEvent('omniai:open-account'))}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium"
-              >
-                <UserCheck className="h-3.5 w-3.5" />
-                <span>Sign In / Register Account</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await loginWithGoogle();
+                      await updateSettings({ runtimeMode: 'hosted' });
+                      pushToast({ type: 'success', title: 'Signed in with Google' });
+                    } catch (err) {
+                      pushToast({
+                        type: 'error',
+                        title: 'Google sign-in failed',
+                        description: err instanceof Error ? err.message : String(err),
+                      });
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium"
+                >
+                  <span>Continue with Google</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('omniai:open-account'))}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                >
+                  <UserCheck className="h-3.5 w-3.5" />
+                  <span>Sign In / Register Account</span>
+                </button>
+              </div>
             </>
           )}
         </div>

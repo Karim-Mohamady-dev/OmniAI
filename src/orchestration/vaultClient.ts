@@ -1,10 +1,12 @@
+import { getAuthHeaders } from '../lib/firebase.ts';
+
 export async function storeKeyInServerVault(
   apiKey: string,
   existingRefId?: string
 ): Promise<{ refId: string; maskedKey: string }> {
   const res = await fetch('/api/vault/keys', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ refId: existingRefId, apiKey }),
   });
   const data = await res.json();
@@ -19,7 +21,7 @@ export async function migrateLegacyKeysToVault(
 ): Promise<Array<{ modelId: string; refId: string; maskedKey: string }>> {
   const res = await fetch('/api/vault/migrate', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ entries }),
   });
   const data = await res.json();
@@ -30,5 +32,8 @@ export async function migrateLegacyKeysToVault(
 }
 
 export async function removeKeyFromServerVault(refId: string): Promise<void> {
-  await fetch(`/api/vault/keys/${encodeURIComponent(refId)}`, { method: 'DELETE' });
+  await fetch(`/api/vault/keys/${encodeURIComponent(refId)}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
 }

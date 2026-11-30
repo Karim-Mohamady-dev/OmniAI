@@ -56,9 +56,9 @@ export function CodeEditorPanel({
   };
 
   return (
-    <div className="h-full flex flex-col bg-white dark:bg-slate-950 min-w-0">
+    <div className="h-full flex flex-col bg-white dark:bg-[#212121] min-w-0">
       {/* Tabs Header */}
-      <div className="h-10 shrink-0 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
+      <div className="h-9 shrink-0 flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717]">
         <div className="flex items-center overflow-x-auto no-scrollbar h-full">
           {openTabs.map((tabPath) => {
             const fileName = tabPath.split('/').pop() || tabPath;
@@ -66,14 +66,14 @@ export function CodeEditorPanel({
             return (
               <div
                 key={tabPath}
-                className={`group flex items-center gap-2 h-full px-3 border-e border-slate-200 dark:border-slate-800 text-xs cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`group flex items-center gap-2 h-full px-3 border-e border-neutral-200 dark:border-neutral-800 text-xs cursor-pointer whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-medium'
-                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                    ? 'bg-white dark:bg-[#212121] text-neutral-900 dark:text-neutral-100 font-medium'
+                    : 'text-neutral-500 dark:text-neutral-400 hover:bg-neutral-200/50 dark:hover:bg-[#2A2A2A]'
                 }`}
                 onClick={() => onSelectTab(tabPath)}
               >
-                <FileCode2 className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                <FileCode2 className="h-3.5 w-3.5 text-neutral-500 dark:text-neutral-400 shrink-0" />
                 <span className="font-mono">{fileName}</span>
                 <button
                   type="button"
@@ -81,7 +81,7 @@ export function CodeEditorPanel({
                     e.stopPropagation();
                     onCloseTab(tabPath);
                   }}
-                  className="p-0.5 rounded opacity-60 group-hover:opacity-100 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  className="p-0.5 rounded opacity-60 group-hover:opacity-100 hover:bg-neutral-200 dark:hover:bg-neutral-700"
                   aria-label={`Close ${fileName}`}
                 >
                   <X className="h-3 w-3" />
@@ -95,7 +95,7 @@ export function CodeEditorPanel({
           <button
             type="button"
             onClick={triggerFind}
-            className="px-3 h-full flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 border-s border-slate-200 dark:border-slate-800 shrink-0"
+            className="px-3 h-full flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 border-s border-neutral-200 dark:border-neutral-800 shrink-0"
             title="Search & Replace (Ctrl/Cmd+F)"
           >
             <Search className="h-3.5 w-3.5" />
@@ -128,7 +128,7 @@ export function CodeEditorPanel({
             }}
           />
         ) : (
-          <div className="h-full flex flex-col items-center justify-center text-slate-400 p-8 text-center">
+          <div className="h-full flex flex-col items-center justify-center text-neutral-400 p-8 text-center">
             <FileCode2 className="h-8 w-8 mb-2 opacity-50" />
             <p className="text-sm">Select a file from the explorer to view or edit code.</p>
           </div>

@@ -54,12 +54,6 @@ async function waitForServerReady(baseUrl: string, timeoutMs = 20_000): Promise<
 }
 
 async function main() {
-  const distIndex = path.resolve(process.cwd(), 'dist', 'index.html');
-  if (!fs.existsSync(distIndex)) {
-    console.error('[FAIL] dist/index.html is missing. Run `npm run build` before `npm run test:smoke`.');
-    process.exit(1);
-  }
-
   const smokeDbVar = process.env.SMOKE_DATABASE_URL?.trim() ? 'SMOKE_DATABASE_URL' : 'TEST_DATABASE_URL';
   const smokeDbUrl = (process.env.SMOKE_DATABASE_URL || process.env.TEST_DATABASE_URL || '').trim();
   const prodDbUrl = (process.env.DATABASE_URL || '').trim();
@@ -71,6 +65,12 @@ async function main() {
       `[BLOCKED] ${smokeDbVar} must be distinct from production DATABASE_URL.`
     );
     process.exit(2);
+  }
+
+  const distIndex = path.resolve(process.cwd(), 'dist', 'index.html');
+  if (!fs.existsSync(distIndex)) {
+    console.error('[FAIL] dist/index.html is missing. Run `npm run build` before `npm run test:smoke`.');
+    process.exit(1);
   }
 
   const smokeUrlCheck = isValidDatabaseUrl(smokeDbUrl, smokeDbVar);

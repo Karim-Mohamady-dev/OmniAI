@@ -24,20 +24,27 @@ async function withEnv(
   overrides: Record<string, string | undefined>,
   fn: () => Promise<void> | void
 ) {
+  const effectiveOverrides: Record<string, string | undefined> = {
+    SQL_HOST: undefined,
+    SQL_USER: undefined,
+    SQL_PASSWORD: undefined,
+    SQL_DB_NAME: undefined,
+    ...overrides,
+  };
   const saved: Record<string, string | undefined> = {};
-  for (const key of Object.keys(overrides)) {
+  for (const key of Object.keys(effectiveOverrides)) {
     saved[key] = process.env[key];
-    if (overrides[key] === undefined) {
+    if (effectiveOverrides[key] === undefined) {
       delete process.env[key];
     } else {
-      process.env[key] = overrides[key];
+      process.env[key] = effectiveOverrides[key];
     }
   }
   try {
     vi.resetModules();
     await fn();
   } finally {
-    for (const key of Object.keys(overrides)) {
+    for (const key of Object.keys(effectiveOverrides)) {
       if (saved[key] === undefined) {
         delete process.env[key];
       } else {

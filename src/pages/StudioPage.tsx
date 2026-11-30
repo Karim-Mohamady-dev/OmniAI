@@ -115,7 +115,8 @@ export function StudioPage() {
 
   const [centerMode, setCenterMode] = useState<'split' | 'code' | 'preview'>('split');
   const [rightTab, setRightTab] = useState<'builder' | 'supervisor'>('builder');
-  const [showTerminal, setShowTerminal] = useState(true);
+  const [showTerminal, setShowTerminal] = useState(false);
+  const [showCodePanel, setShowCodePanel] = useState(true);
   const [mobileFilesOpen, setMobileFilesOpen] = useState(false);
   const [openTabs, setOpenTabs] = useState<string[]>([]);
   const [activeFilePath, setActiveFilePath] = useState<string | null>(null);
@@ -144,7 +145,6 @@ export function StudioPage() {
   const [pendingDeletePath, setPendingDeletePath] = useState<string | null>(null);
   const [runningProcessId, setRunningProcessId] = useState<string | null>(null);
 
-  const [panelWidth, setPanelWidth] = useState<'compact' | 'balanced' | 'wide'>('balanced');
   const [showSearchDrawer, setShowSearchDrawer] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showInstructions, setShowInstructions] = useState(false);
@@ -1072,14 +1072,14 @@ Never omit code with "// ... rest of file". Always output complete runnable file
       : [];
 
   return (
-    <div className="h-[calc(100vh-3.5rem)] flex flex-col bg-slate-50 dark:bg-slate-950">
+    <div className="h-[calc(100vh-3.5rem)] flex flex-col bg-white dark:bg-[#212121]">
       {/* Studio Top Toolbar */}
-      <div className="h-12 shrink-0 px-3 flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
+      <div className="h-12 shrink-0 px-3 flex items-center justify-between gap-2 border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#212121] overflow-x-auto">
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setMobileFilesOpen(true)}
-            className="lg:hidden p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+            className="sm:hidden p-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300"
             title={t('fileExplorer')}
           >
             <FolderOpen className="h-3.5 w-3.5" />
@@ -1087,7 +1087,7 @@ Never omit code with "// ... rest of file". Always output complete runnable file
           <select
             value={project.id}
             onChange={(e) => setActiveProjectId(e.target.value)}
-            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100 max-w-[180px]"
+            className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-[#F9F9F9] dark:bg-[#2F2F2F] px-2.5 py-1.5 text-xs font-semibold text-neutral-900 dark:text-neutral-100 max-w-[180px]"
           >
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -1106,7 +1106,7 @@ Never omit code with "// ... rest of file". Always output complete runnable file
               );
               setActiveProjectId(created.id);
             }}
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="p-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
             title={t('newProject')}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -1117,8 +1117,8 @@ Never omit code with "// ... rest of file". Always output complete runnable file
             onClick={() => setShowSnapshots((s) => !s)}
             className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
               showSnapshots
-                ? 'border-indigo-500/40 bg-indigo-600/10 text-indigo-600 dark:text-indigo-400'
-                : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                ? 'border-neutral-900/30 dark:border-neutral-200/30 bg-neutral-100 dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100'
+                : 'border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
             }`}
           >
             <History className="h-3.5 w-3.5" />
@@ -1128,15 +1128,15 @@ Never omit code with "// ... rest of file". Always output complete runnable file
           </button>
         </div>
 
-        {/* Center View Switcher */}
-        <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 shrink-0">
+        {/* Center View Switcher: Code | Split 50/50 | Live Preview */}
+        <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#F4F4F4] dark:bg-[#171717] shrink-0">
           <button
             type="button"
             onClick={() => setCenterMode('code')}
-            className={`px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1.5 ${
+            className={`px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
               centerMode === 'code'
-                ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 shadow-xs'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-white dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100 shadow-xs'
+                : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200'
             }`}
           >
             <Code2 className="h-3.5 w-3.5" />
@@ -1145,10 +1145,10 @@ Never omit code with "// ... rest of file". Always output complete runnable file
           <button
             type="button"
             onClick={() => setCenterMode('split')}
-            className={`hidden md:inline-flex px-2.5 py-1 rounded-md text-xs font-medium items-center gap-1.5 ${
+            className={`hidden md:inline-flex px-2.5 py-1 rounded-md text-xs font-medium items-center gap-1.5 transition-colors whitespace-nowrap ${
               centerMode === 'split'
-                ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 shadow-xs'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-white dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100 shadow-xs'
+                : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200'
             }`}
           >
             <SplitSquareHorizontal className="h-3.5 w-3.5" />
@@ -1157,10 +1157,10 @@ Never omit code with "// ... rest of file". Always output complete runnable file
           <button
             type="button"
             onClick={() => setCenterMode('preview')}
-            className={`px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1.5 ${
+            className={`px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
               centerMode === 'preview'
-                ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 shadow-xs'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-white dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100 shadow-xs'
+                : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200'
             }`}
           >
             <Eye className="h-3.5 w-3.5" />
@@ -1185,7 +1185,7 @@ Never omit code with "// ... rest of file". Always output complete runnable file
                   <button
                     type="button"
                     onClick={() => handleRunDesktopCommand('npm install')}
-                    className="px-2 py-1.5 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="px-2 py-1.5 text-xs font-mono rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800"
                   >
                     npm install
                   </button>
@@ -1212,7 +1212,7 @@ Never omit code with "// ... rest of file". Always output complete runnable file
                 <button
                   type="button"
                   onClick={() => desktopBridge.openExternalUrl!(detectedPreviewUrl)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:opacity-90"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>Open in System Browser</span>
@@ -1226,8 +1226,8 @@ Never omit code with "// ... rest of file". Always output complete runnable file
             onClick={() => setShowSearchDrawer((v) => !v)}
             className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
               showSearchDrawer
-                ? 'border-blue-500/40 bg-blue-600/10 text-blue-600 dark:text-blue-400'
-                : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                ? 'border-neutral-900/30 dark:border-neutral-200/30 bg-neutral-100 dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100'
+                : 'border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
             }`}
             title="Search across project files"
           >
@@ -1240,8 +1240,8 @@ Never omit code with "// ... rest of file". Always output complete runnable file
             onClick={() => setShowLocalAgentDrawer((v) => !v)}
             className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
               showLocalAgentDrawer
-                ? 'border-emerald-500/40 bg-emerald-600/10 text-emerald-600 dark:text-emerald-400'
-                : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                ? 'border-emerald-500/40 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400'
+                : 'border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
             }`}
             title="Desktop Local AI Agent & Permissions"
           >
@@ -1254,8 +1254,8 @@ Never omit code with "// ... rest of file". Always output complete runnable file
             onClick={() => setShowTerminal((v) => !v)}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
               showTerminal
-                ? 'border-blue-500/40 bg-blue-600/10 text-blue-600 dark:text-blue-400'
-                : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                ? 'border-neutral-900/30 dark:border-neutral-200/30 bg-neutral-100 dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100'
+                : 'border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
             }`}
           >
             <TerminalIcon className="h-3.5 w-3.5" />
@@ -1265,7 +1265,7 @@ Never omit code with "// ... rest of file". Always output complete runnable file
           <button
             type="button"
             onClick={() => setRoute('github')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 whitespace-nowrap"
           >
             <FolderGit2 className="h-3.5 w-3.5" />
             <span className="hidden lg:inline">{t('connectGitHubRepo')}</span>
@@ -1275,7 +1275,7 @@ Never omit code with "// ... rest of file". Always output complete runnable file
             type="button"
             onClick={handleExportProjectArchive}
             title="Export single-project JSON archive with checksum"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 whitespace-nowrap"
           >
             <FileJson className="h-3.5 w-3.5" />
             <span className="hidden xl:inline">Archive</span>
@@ -1284,7 +1284,7 @@ Never omit code with "// ... rest of file". Always output complete runnable file
           <button
             type="button"
             onClick={handleDownloadZip}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:opacity-90 whitespace-nowrap"
           >
             <Download className="h-3.5 w-3.5" />
             <span>{t('downloadProject')}</span>
@@ -1598,31 +1598,107 @@ Never omit code with "// ... rest of file". Always output complete runnable file
         </div>
       )}
 
-      {/* Main 3-Column IDE + Bottom Terminal */}
+      {/* Main 50/50 Split Workbench: Half 1 (Chat + Code) | Half 2 (Live Running Preview) */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
-        {/* LEFT PANEL: File Explorer */}
-        <div className="hidden lg:block w-60 shrink-0 h-full">
-          <FileExplorer
-            files={project.files}
-            activeFilePath={activeFilePath}
-            onSelectFile={handleSelectFile}
-            onCreateFile={handleCreateFile}
-            onRenamePath={handleRenamePath}
-            onDeletePath={(p) => setPendingDeletePath(p)}
-          />
-        </div>
-
-        {/* CENTER + BOTTOM TERMINAL */}
-        <div className="flex-1 min-w-0 flex flex-col min-h-0">
-          <div className="flex-1 min-h-0 flex">
-            {(centerMode === 'code' || centerMode === 'split') && (
-              <div
-                className={`min-w-0 h-full ${
-                  centerMode === 'split'
-                    ? 'w-1/2 border-e border-slate-200 dark:border-slate-800'
-                    : 'w-full'
+        {/* HALF 1 (50% in Split, 100% in Code mode): AI Builder Chat + Integrated Code/Files */}
+        <section
+          className={`min-w-0 min-h-0 flex flex-col bg-white dark:bg-[#212121] ${
+            centerMode === 'preview'
+              ? 'hidden'
+              : centerMode === 'code'
+                ? 'w-full h-full'
+                : 'h-1/2 lg:h-full lg:w-1/2 border-b lg:border-b-0 lg:border-e border-neutral-200 dark:border-neutral-800'
+          }`}
+        >
+          {/* Half 1 Sub-Header: AI Builder | Supervisor + Toggle Code Drawer */}
+          <div className="h-10 shrink-0 px-3 flex items-center justify-between gap-2 border-b border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717]">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setRightTab('builder')}
+                className={`px-3 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                  rightTab === 'builder'
+                    ? 'bg-white dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100 shadow-xs'
+                    : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200'
                 }`}
               >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{t('aiAssistant')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightTab('supervisor')}
+                className={`px-3 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                  rightTab === 'supervisor'
+                    ? 'bg-white dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100 shadow-xs'
+                    : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200'
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>{t('supervisorTab')}</span>
+              </button>
+            </div>
+
+            {rightTab === 'builder' && centerMode === 'split' && (
+              <button
+                type="button"
+                onClick={() => setShowCodePanel((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap ${
+                  showCodePanel
+                    ? 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100'
+                    : 'border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200'
+                }`}
+              >
+                <Code2 className="h-3.5 w-3.5" />
+                <span>{showCodePanel ? t('hideCodePanel') : t('showCodePanel')}</span>
+              </button>
+            )}
+          </div>
+
+          {rightTab === 'supervisor' ? (
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <SupervisorPanel
+                project={project}
+                buildErrors={[...buildErrorTexts, ...runtimeErrors]}
+                autoTriggerToken={supervisorAutoToken}
+                onApplyFileFix={async (path, content, rationale) => {
+                  const { files: nextFiles, error } = upsertProjectFile(project.files, path, content);
+                  if (error) {
+                    pushToast({
+                      type: 'error',
+                      title: 'Supervisor fix rejected',
+                      description: error,
+                    });
+                    return;
+                  }
+                  await updateProjectFiles(
+                    nextFiles,
+                    'Supervisor applied fix',
+                    `${path}: ${rationale}`
+                  );
+                  appendLog('info', 'supervisor', `Applied fix to ${path}: ${rationale}`);
+                  pushToast({
+                    type: 'success',
+                    title: `Supervisor fixed ${path}`,
+                    description: rationale,
+                  });
+                }}
+              />
+            </div>
+          ) : centerMode === 'code' ? (
+            /* Full Code Mode */
+            <div className="flex-1 min-h-0 flex">
+              <div className="hidden sm:block w-56 shrink-0 h-full">
+                <FileExplorer
+                  files={project.files}
+                  activeFilePath={activeFilePath}
+                  onSelectFile={handleSelectFile}
+                  onCreateFile={handleCreateFile}
+                  onRenamePath={handleRenamePath}
+                  onDeletePath={(p) => setPendingDeletePath(p)}
+                />
+              </div>
+              <div className="flex-1 min-w-0 h-full">
                 <CodeEditorPanel
                   files={project.files}
                   openTabs={openTabs}
@@ -1632,170 +1708,92 @@ Never omit code with "// ... rest of file". Always output complete runnable file
                   onChangeContent={handleChangeEditorContent}
                 />
               </div>
-            )}
-
-            {(centerMode === 'preview' || centerMode === 'split') && (
-              <div className={`min-w-0 h-full ${centerMode === 'split' ? 'w-1/2' : 'w-full'}`}>
-                <LivePreviewPanel
-                  bundle={bundle}
-                  bundling={bundling}
-                  runtimeErrors={runtimeErrors}
-                  onRefresh={() => runPreviewBundle(project)}
-                  onAskAiFix={(err) =>
-                    runAiBuilderPrompt(
-                      `Fix the following build/runtime error in the project and output the corrected file(s):\n${err}`
-                    )
-                  }
-                />
-              </div>
-            )}
-          </div>
-
-          {showTerminal && (
-            <div className="h-44 shrink-0">
-              <TerminalOutputPanel logs={logs} onClear={() => setLogs([])} />
             </div>
-          )}
-        </div>
-
-        {/* RIGHT PANEL: AI Builder & Project Supervisor */}
-        <aside
-          className={`w-full shrink-0 h-72 lg:h-full flex flex-col border-t lg:border-t-0 lg:border-s border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${
-            panelWidth === 'compact'
-              ? 'lg:w-80'
-              : panelWidth === 'wide'
-                ? 'lg:w-[28rem]'
-                : 'lg:w-96'
-          }`}
-        >
-          <div className="h-10 shrink-0 px-2 flex items-center gap-1 border-b border-slate-200 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={() => setRightTab('builder')}
-              className={`flex-1 py-1.5 text-xs font-medium rounded-md inline-flex items-center justify-center gap-1.5 transition-colors ${
-                rightTab === 'builder'
-                  ? 'bg-blue-600/10 text-blue-600 dark:text-blue-400'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>{t('aiAssistant')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setRightTab('supervisor')}
-              className={`flex-1 py-1.5 text-xs font-medium rounded-md inline-flex items-center justify-center gap-1.5 transition-colors ${
-                rightTab === 'supervisor'
-                  ? 'bg-blue-600/10 text-blue-600 dark:text-blue-400'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>{t('supervisorTab')}</span>
-            </button>
-            <div
-              className="hidden lg:flex items-center rounded border border-slate-200 dark:border-slate-700 p-0.5 text-[10px] font-mono"
-              title="Adjust AI panel width"
-            >
-              {(['compact', 'balanced', 'wide'] as const).map((w) => (
-                <button
-                  key={w}
-                  type="button"
-                  onClick={() => setPanelWidth(w)}
-                  className={`px-1.5 py-0.5 rounded ${
-                    panelWidth === w
-                      ? 'bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-slate-100'
-                      : 'text-slate-400'
-                  }`}
-                >
-                  {w === 'compact' ? 'S' : w === 'balanced' ? 'M' : 'L'}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {rightTab === 'supervisor' ? (
-            <SupervisorPanel
-              project={project}
-              buildErrors={[...buildErrorTexts, ...runtimeErrors]}
-              autoTriggerToken={supervisorAutoToken}
-              onApplyFileFix={async (path, content, rationale) => {
-                const { files: nextFiles, error } = upsertProjectFile(project.files, path, content);
-                if (error) {
-                  pushToast({
-                    type: 'error',
-                    title: 'Supervisor fix rejected',
-                    description: error,
-                  });
-                  return;
-                }
-                await updateProjectFiles(
-                  nextFiles,
-                  'Supervisor applied fix',
-                  `${path}: ${rationale}`
-                );
-                appendLog('info', 'supervisor', `Applied fix to ${path}: ${rationale}`);
-                pushToast({
-                  type: 'success',
-                  title: `Supervisor fixed ${path}`,
-                  description: rationale,
-                });
-              }}
-            />
           ) : (
+            /* Split 50/50 Mode -> Half 1 contains Code/Files + AI Chat together */
             <div className="flex-1 min-h-0 flex flex-col">
-              {/* Mode Switcher + Model Selector + Project AI Instructions */}
-              <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800/80 space-y-2">
-                <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-medium">
-                  {(['fast', 'planning', 'agent'] as StudioAiMode[]).map((m) => (
+              {/* Top Code & Files Area inside Half 1 */}
+              {showCodePanel && (
+                <div className="h-[44%] min-h-[205px] shrink-0 flex border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#212121]">
+                  <div className="hidden sm:block w-48 lg:w-52 shrink-0 h-full">
+                    <FileExplorer
+                      files={project.files}
+                      activeFilePath={activeFilePath}
+                      onSelectFile={handleSelectFile}
+                      onCreateFile={handleCreateFile}
+                      onRenamePath={handleRenamePath}
+                      onDeletePath={(p) => setPendingDeletePath(p)}
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0 h-full">
+                    <CodeEditorPanel
+                      files={project.files}
+                      openTabs={openTabs}
+                      activeFilePath={activeFilePath}
+                      onSelectTab={handleSelectFile}
+                      onCloseTab={handleCloseTab}
+                      onChangeContent={handleChangeEditorContent}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Bottom Chat & Builder Area inside Half 1 */}
+              <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-[#212121]">
+                {/* Mode Switcher + Model Selector + Project AI Instructions */}
+                <div className="px-3 py-2 border-b border-neutral-200/80 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                  <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-lg bg-[#F4F4F4] dark:bg-[#171717] text-[11px] font-medium">
+                    {(['fast', 'planning', 'agent'] as StudioAiMode[]).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setStudioMode(m)}
+                        className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap ${
+                          studioMode === m
+                            ? 'bg-white dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100 shadow-xs'
+                            : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200'
+                        }`}
+                      >
+                        {m === 'fast'
+                          ? t('studioFastMode')
+                          : m === 'planning'
+                            ? t('studioPlanningMode')
+                            : t('studioAgentMode')}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 flex-1 min-w-[180px] max-w-xs">
+                    <select
+                      value={builderModelChoice}
+                      onChange={(e) => setBuilderModelChoice(e.target.value)}
+                      className="flex-1 min-w-0 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-[#F9F9F9] dark:bg-[#2F2F2F] px-2.5 py-1 text-xs text-neutral-900 dark:text-neutral-100"
+                    >
+                      <option value="auto">Auto Fallback ({enabledModels.length} models)</option>
+                      {enabledModels.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          #{m.priority} {m.displayName}
+                        </option>
+                      ))}
+                    </select>
                     <button
-                      key={m}
                       type="button"
-                      onClick={() => setStudioMode(m)}
-                      className={`py-1 rounded-md transition-colors ${
-                        studioMode === m
-                          ? 'bg-white dark:bg-slate-950 text-blue-600 dark:text-blue-400 shadow-xs'
-                          : 'text-slate-500'
+                      onClick={() => setShowInstructions((v) => !v)}
+                      title="Project AI Instructions"
+                      className={`p-1.5 rounded-lg border transition-colors ${
+                        showInstructions || project.userInstructions?.trim()
+                          ? 'border-neutral-900/30 dark:border-neutral-200/30 bg-neutral-100 dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100'
+                          : 'border-neutral-200 dark:border-neutral-700 text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200'
                       }`}
                     >
-                      {m === 'fast'
-                        ? t('studioFastMode')
-                        : m === 'planning'
-                          ? t('studioPlanningMode')
-                          : t('studioAgentMode')}
+                      <Sliders className="h-3.5 w-3.5" />
                     </button>
-                  ))}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <select
-                    value={builderModelChoice}
-                    onChange={(e) => setBuilderModelChoice(e.target.value)}
-                    className="flex-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-xs text-slate-900 dark:text-slate-100"
-                  >
-                    <option value="auto">Auto Fallback ({enabledModels.length} models)</option>
-                    {enabledModels.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        #{m.priority} {m.displayName}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => setShowInstructions((v) => !v)}
-                    title="Project AI Instructions"
-                    className={`p-1.5 rounded-md border ${
-                      showInstructions || project.userInstructions?.trim()
-                        ? 'border-blue-500/40 bg-blue-600/10 text-blue-600 dark:text-blue-400'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-500'
-                    }`}
-                  >
-                    <Sliders className="h-3.5 w-3.5" />
-                  </button>
+                  </div>
                 </div>
 
                 {showInstructions && (
-                  <div className="space-y-1">
-                    <label className="block text-[10px] font-medium text-slate-500">
+                  <div className="px-3 py-2 border-b border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717] space-y-1 shrink-0">
+                    <label className="block text-[10px] font-medium text-neutral-500">
                       Project AI Instructions (persisted per project)
                     </label>
                     <textarea
@@ -1809,256 +1807,292 @@ Never omit code with "// ... rest of file". Always output complete runnable file
                         })
                       }
                       placeholder="e.g. Use accessible semantic HTML, strict TypeScript interfaces, and clean table typography..."
-                      className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 text-[11px]"
+                      className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#212121] p-2 text-[11px] text-neutral-900 dark:text-neutral-100"
                     />
                   </div>
                 )}
-              </div>
 
-              {/* Conversation History */}
-              <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
-                {builderTurns.length === 0 ? (
-                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3.5 space-y-2 text-slate-600 dark:text-slate-400 leading-relaxed">
-                    <p className="font-semibold text-slate-800 dark:text-slate-200">
-                      Describe what to build or modify
-                    </p>
-                    <p>
-                      Fast applies changes directly, Planning previews file diffs for approval, and Agent iterates up to {settings.maxAgentIterations} steps until preview compiles cleanly.
-                    </p>
-                    <div className="pt-1 flex flex-wrap gap-1.5">
-                      {[
-                        'Build a modern SaaS pricing & dashboard page',
-                        'Add a responsive navbar and dark mode toggle',
-                        'Create an interactive e-commerce storefront with cart',
-                      ].map((preset) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => setBuilderPrompt(preset)}
-                          className="text-start px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-blue-500 text-[11px] text-slate-700 dark:text-slate-300"
-                        >
-                          {preset}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  builderTurns.map((turn) => (
-                    <div
-                      key={turn.id}
-                      className={`rounded-lg p-3 ${
-                        turn.role === 'user'
-                          ? 'bg-blue-600 text-white ms-4'
-                          : 'border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200'
-                      }`}
-                    >
-                      {turn.modelName && turn.role === 'assistant' && (
-                        <p className="text-[11px] font-medium text-blue-600 dark:text-blue-400 mb-1">
-                          {turn.modelName}
-                        </p>
-                      )}
-                      {turn.plan && (
-                        <div className="mb-2 pb-2 border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 whitespace-pre-wrap">
-                          {turn.plan}
-                        </div>
-                      )}
-                      <p className="whitespace-pre-wrap break-words leading-relaxed">
-                        {turn.text.length > 900 && turn.modifiedFiles?.length
-                          ? `Applied updates to ${turn.modifiedFiles.length} file(s).`
-                          : turn.text}
+                {/* Chat Conversation History */}
+                <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 text-xs">
+                  {builderTurns.length === 0 ? (
+                    <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717] p-4 space-y-2.5 text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                      <p className="font-semibold text-neutral-900 dark:text-neutral-100">
+                        Describe what to build or modify
                       </p>
-                      {turn.modifiedFiles && turn.modifiedFiles.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {turn.modifiedFiles.map((fp) => (
-                            <button
-                              key={fp}
-                              type="button"
-                              onClick={() => handleSelectFile(fp)}
-                              className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-[10px] hover:text-blue-600"
-                            >
-                              {fp}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))
-                )}
-
-                {/* Pending Review Plan Card (Planning Mode) */}
-                {pendingReviewPlan && (
-                  <div className="rounded-lg border border-indigo-300 dark:border-indigo-700 bg-indigo-50/70 dark:bg-indigo-950/30 p-3 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-200">
-                      <span>
-                        {t('reviewChanges')} ({pendingReviewPlan.changeSet.writes.length} files)
-                      </span>
-                      <span className="text-[10px] font-normal text-indigo-600 dark:text-indigo-400">
-                        Click a file to inspect diff
-                      </span>
-                    </div>
-                    <ul className="space-y-1.5 text-[11px] font-mono text-indigo-800 dark:text-indigo-300">
-                      {pendingReviewPlan.changeSet.writes.map((w) => {
-                        const existing = project.files.find((pf) => pf.path === w.path);
-                        const diff = computeCompactLineDiff(existing?.content, w.content);
-                        const isExpanded = expandedDiffPath === w.path;
-                        return (
-                          <li
-                            key={w.path}
-                            className="rounded border border-indigo-200/80 dark:border-indigo-800/80 bg-white/80 dark:bg-slate-900/80 overflow-hidden"
+                      <p>
+                        Fast applies changes directly, Planning previews file diffs for approval, and Agent iterates up to {settings.maxAgentIterations} steps until preview compiles cleanly.
+                      </p>
+                      <div className="pt-1 flex flex-wrap gap-1.5">
+                        {[
+                          'Build a modern SaaS pricing & dashboard page',
+                          'Add a responsive navbar and dark mode toggle',
+                          'Create an interactive e-commerce storefront with cart',
+                        ].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setBuilderPrompt(preset)}
+                            className="text-start px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#212121] hover:border-neutral-400 dark:hover:border-neutral-500 text-[11px] text-neutral-700 dark:text-neutral-300 transition-colors"
                           >
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setExpandedDiffPath((cur) => (cur === w.path ? null : w.path))
-                              }
-                              className="w-full px-2 py-1 flex items-center justify-between gap-2 text-start hover:bg-indigo-100/60 dark:hover:bg-indigo-900/30"
-                            >
-                              <span className="truncate">
-                                {existing ? '~ modify' : '+ create'} {w.path}
-                              </span>
-                              <span className="shrink-0 text-[10px] tabular-nums">
-                                <span className="text-emerald-600 dark:text-emerald-400">
-                                  +{diff.addedCount}
-                                </span>{' '}
-                                <span className="text-red-600 dark:text-red-400">
-                                  -{diff.removedCount}
-                                </span>
-                              </span>
-                            </button>
-                            {isExpanded && (
-                              <div className="border-t border-indigo-200/60 dark:border-indigo-800/60 bg-slate-950 text-slate-200 p-2 max-h-44 overflow-auto text-[10px] leading-relaxed">
-                                {diff.lines.map((line, idx) => (
-                                  <div
-                                    key={idx}
-                                    className={`whitespace-pre ${
-                                      line.type === 'add'
-                                        ? 'bg-emerald-950/70 text-emerald-300'
-                                        : line.type === 'remove'
-                                          ? 'bg-red-950/70 text-red-300'
-                                          : 'text-slate-400'
-                                    }`}
-                                  >
-                                    {line.type === 'add' ? '+ ' : line.type === 'remove' ? '- ' : '  '}
-                                    {line.text}
-                                  </div>
-                                ))}
-                                {diff.truncated && (
-                                  <div className="text-slate-500 pt-1">
-                                    ... diff truncated for compact preview
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </li>
-                        );
-                      })}
-                      {pendingReviewPlan.changeSet.renames.map((r) => (
-                        <li key={r.from}>
-                          ~ rename {r.from} → {r.to}
-                        </li>
-                      ))}
-                      {pendingReviewPlan.changeSet.deletes.map((d) => (
-                        <li key={d} className="text-red-600 dark:text-red-400">
-                          - delete {d}
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="flex items-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const { appliedPaths } = await applyChangeSet(
-                            project,
-                            pendingReviewPlan.changeSet,
-                            pendingReviewPlan.modelName,
-                            true
-                          );
-                          setExpandedDiffPath(null);
-                          setPendingReviewPlan(null);
-                          if (appliedPaths.length > 0) {
-                            setSupervisorAutoToken((n) => n + 1);
-                            pushToast({
-                              type: 'success',
-                              title: `Applied ${appliedPaths.length} planned file(s)`,
-                            });
-                          }
-                        }}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        <span>{t('approveApply')}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setExpandedDiffPath(null);
-                          setPendingReviewPlan(null);
-                        }}
-                        className="px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 text-xs"
-                      >
-                        {t('discardPlan')}
-                      </button>
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Prompt Input */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  runAiBuilderPrompt(builderPrompt);
-                }}
-                className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2"
-              >
-                {generating && activeBuilderModel && (
-                  <div className="flex items-center gap-1.5 text-[11px] text-blue-600 dark:text-blue-400">
-                    <ArrowRightLeft className="h-3 w-3" />
-                    <span>Generating via {activeBuilderModel}...</span>
-                  </div>
-                )}
-                <textarea
-                  rows={3}
-                  value={builderPrompt}
-                  onChange={(e) => setBuilderPrompt(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                      e.preventDefault();
-                      runAiBuilderPrompt(builderPrompt);
-                    }
-                  }}
-                  placeholder={t('describeAppPlaceholder')}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                />
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-400">Ctrl/Cmd+Enter</span>
-                  {generating ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        abortRef.current?.abort();
-                        setGenerating(false);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-medium"
-                    >
-                      <Square className="h-3.5 w-3.5" />
-                      <span>{t('stopGenerating')}</span>
-                    </button>
                   ) : (
-                    <button
-                      type="submit"
-                      disabled={!builderPrompt.trim()}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-medium"
-                    >
-                      <Play className="h-3.5 w-3.5" />
-                      <span>{t('buildWithAI')}</span>
-                    </button>
+                    builderTurns.map((turn) => (
+                      <div
+                        key={turn.id}
+                        className={
+                          turn.role === 'user'
+                            ? 'ms-auto max-w-[85%] rounded-2xl bg-[#F4F4F4] dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100 px-3.5 py-2.5'
+                            : 'rounded-xl px-1 py-1.5 text-neutral-800 dark:text-neutral-200'
+                        }
+                      >
+                        {turn.modelName && turn.role === 'assistant' && (
+                          <p className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 mb-1">
+                            {turn.modelName}
+                          </p>
+                        )}
+                        {turn.plan && (
+                          <div className="mb-2 pb-2 border-b border-neutral-200 dark:border-neutral-800 text-[11px] text-neutral-600 dark:text-neutral-400 whitespace-pre-wrap">
+                            {turn.plan}
+                          </div>
+                        )}
+                        <p className="whitespace-pre-wrap break-words leading-relaxed">
+                          {turn.text.length > 900 && turn.modifiedFiles?.length
+                            ? `Applied updates to ${turn.modifiedFiles.length} file(s).`
+                            : turn.text}
+                        </p>
+                        {turn.modifiedFiles && turn.modifiedFiles.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {turn.modifiedFiles.map((fp) => (
+                              <button
+                                key={fp}
+                                type="button"
+                                onClick={() => {
+                                  handleSelectFile(fp);
+                                  setShowCodePanel(true);
+                                }}
+                                className="px-2 py-0.5 rounded-md border border-neutral-200 dark:border-neutral-700 bg-[#F9F9F9] dark:bg-[#2F2F2F] font-mono text-[10px] hover:border-neutral-400"
+                              >
+                                {fp}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
+
+                  {/* Pending Review Plan Card (Planning Mode) */}
+                  {pendingReviewPlan && (
+                    <div className="rounded-xl border border-neutral-300 dark:border-neutral-700 bg-[#F9F9F9] dark:bg-[#171717] p-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                        <span>
+                          {t('reviewChanges')} ({pendingReviewPlan.changeSet.writes.length} files)
+                        </span>
+                        <span className="text-[10px] font-normal text-neutral-500">
+                          Click a file to inspect diff
+                        </span>
+                      </div>
+                      <ul className="space-y-1.5 text-[11px] font-mono text-neutral-800 dark:text-neutral-300">
+                        {pendingReviewPlan.changeSet.writes.map((w) => {
+                          const existing = project.files.find((pf) => pf.path === w.path);
+                          const diff = computeCompactLineDiff(existing?.content, w.content);
+                          const isExpanded = expandedDiffPath === w.path;
+                          return (
+                            <li
+                              key={w.path}
+                              className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#212121] overflow-hidden"
+                            >
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedDiffPath((cur) => (cur === w.path ? null : w.path))
+                                }
+                                className="w-full px-2.5 py-1.5 flex items-center justify-between gap-2 text-start hover:bg-neutral-50 dark:hover:bg-[#2F2F2F]"
+                              >
+                                <span className="truncate">
+                                  {existing ? '~ modify' : '+ create'} {w.path}
+                                </span>
+                                <span className="shrink-0 text-[10px] tabular-nums">
+                                  <span className="text-emerald-600 dark:text-emerald-400">
+                                    +{diff.addedCount}
+                                  </span>{' '}
+                                  <span className="text-red-600 dark:text-red-400">
+                                    -{diff.removedCount}
+                                  </span>
+                                </span>
+                              </button>
+                              {isExpanded && (
+                                <div className="border-t border-neutral-200 dark:border-neutral-800 bg-neutral-950 text-neutral-200 p-2 max-h-44 overflow-auto text-[10px] leading-relaxed" dir="ltr">
+                                  {diff.lines.map((line, idx) => (
+                                    <div
+                                      key={idx}
+                                      className={`whitespace-pre ${
+                                        line.type === 'add'
+                                          ? 'bg-emerald-950/70 text-emerald-300'
+                                          : line.type === 'remove'
+                                            ? 'bg-red-950/70 text-red-300'
+                                            : 'text-neutral-400'
+                                      }`}
+                                    >
+                                      {line.type === 'add' ? '+ ' : line.type === 'remove' ? '- ' : '  '}
+                                      {line.text}
+                                    </div>
+                                  ))}
+                                  {diff.truncated && (
+                                    <div className="text-neutral-500 pt-1">
+                                      ... diff truncated for compact preview
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </li>
+                          );
+                        })}
+                        {pendingReviewPlan.changeSet.renames.map((r) => (
+                          <li key={r.from}>
+                            ~ rename {r.from} → {r.to}
+                          </li>
+                        ))}
+                        {pendingReviewPlan.changeSet.deletes.map((d) => (
+                          <li key={d} className="text-red-600 dark:text-red-400">
+                            - delete {d}
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const { appliedPaths } = await applyChangeSet(
+                              project,
+                              pendingReviewPlan.changeSet,
+                              pendingReviewPlan.modelName,
+                              true
+                            );
+                            setExpandedDiffPath(null);
+                            setPendingReviewPlan(null);
+                            if (appliedPaths.length > 0) {
+                              setSupervisorAutoToken((n) => n + 1);
+                              pushToast({
+                                type: 'success',
+                                title: `Applied ${appliedPaths.length} planned file(s)`,
+                              });
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 text-xs font-medium hover:opacity-90"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          <span>{t('approveApply')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setExpandedDiffPath(null);
+                            setPendingReviewPlan(null);
+                          }}
+                          className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                        >
+                          {t('discardPlan')}
+                        </button>
+                      </div>
+                    </div>
                   )}
                 </div>
-              </form>
+
+                {/* ChatGPT-Style Unified Prompt Composer */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    runAiBuilderPrompt(builderPrompt);
+                  }}
+                  className="p-3 border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#212121] shrink-0"
+                >
+                  {generating && activeBuilderModel && (
+                    <div className="mb-1.5 flex items-center gap-1.5 text-[11px] text-neutral-600 dark:text-neutral-300">
+                      <ArrowRightLeft className="h-3 w-3" />
+                      <span>Generating via {activeBuilderModel}...</span>
+                    </div>
+                  )}
+                  <div className="rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-[#F9F9F9] dark:bg-[#2F2F2F] p-2.5 focus-within:border-neutral-400 dark:focus-within:border-neutral-500 transition-colors">
+                    <textarea
+                      rows={2}
+                      value={builderPrompt}
+                      onChange={(e) => setBuilderPrompt(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                          e.preventDefault();
+                          runAiBuilderPrompt(builderPrompt);
+                        }
+                      }}
+                      placeholder={t('describeAppPlaceholder')}
+                      className="w-full resize-none bg-transparent text-xs text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none"
+                    />
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-neutral-400">Ctrl/Cmd+Enter</span>
+                      {generating ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            abortRef.current?.abort();
+                            setGenerating(false);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-medium"
+                        >
+                          <Square className="h-3.5 w-3.5" />
+                          <span>{t('stopGenerating')}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="submit"
+                          disabled={!builderPrompt.trim()}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-neutral-900 dark:bg-white hover:opacity-90 disabled:opacity-35 text-white dark:text-neutral-900 text-xs font-medium transition-opacity"
+                        >
+                          <Play className="h-3.5 w-3.5" />
+                          <span>{t('buildWithAI')}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </form>
+              </div>
             </div>
           )}
-        </aside>
+        </section>
+
+        {/* HALF 2 (50% in Split, 100% in Preview mode): Dedicated Sandboxed Live Running Code */}
+        <section
+          className={`min-w-0 min-h-0 flex flex-col bg-[#F4F4F4] dark:bg-[#171717] ${
+            centerMode === 'code'
+              ? 'hidden'
+              : centerMode === 'preview'
+                ? 'w-full h-full'
+                : 'h-1/2 lg:h-full lg:w-1/2'
+          }`}
+        >
+          <div className="flex-1 min-h-0">
+            <LivePreviewPanel
+              bundle={bundle}
+              bundling={bundling}
+              runtimeErrors={runtimeErrors}
+              onRefresh={() => runPreviewBundle(project)}
+              onAskAiFix={(err) =>
+                runAiBuilderPrompt(
+                  `Fix the following build/runtime error in the project and output the corrected file(s):\n${err}`
+                )
+              }
+            />
+          </div>
+
+          {showTerminal && (
+            <div className="h-44 shrink-0">
+              <TerminalOutputPanel logs={logs} onClear={() => setLogs([])} />
+            </div>
+          )}
+        </section>
       </div>
 
       <ConfirmDialog

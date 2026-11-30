@@ -1,5 +1,8 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import type { Request, Response } from 'express';
+import { isIsolatedTestHarness } from '../config/envValidator.ts';
 import { decryptString, encryptString, isMasterEncryptionKeyConfigured } from '../crypto.ts';
 import { getActiveStore } from '../db/index.ts';
 import { getCookieOptions } from '../routes/auth.ts';
@@ -10,6 +13,67 @@ const ANON_VAULT_ID_COOKIE = 'omniai_anon_vault';
 type VaultMap = Record<string, string>;
 
 const scopedAnonMemoryVault = new Map<string, Map<string, string>>();
+let anonDiskLoaded = false;
+
+function getAnonVaultFilePath(): string | null {
+  if (
+    isIsolatedTestHarness() ||
+    (process.env.NODE_ENV !== 'production' && process.env.OMNIAI_TEST_MEMORY_DB === 'true')
+  ) {
+    return null;
+  }
+  return path.resolve(process.cwd(), '.omniai-data', 'anon-vault.json');
+}
+
+function loadAnonVaultFromDisk(): void {
+  if (anonDiskLoaded) return;
+  anonDiskLoaded = true;
+  const filePath = getAnonVaultFilePath();
+  if (!filePath) return;
+  try {
+    if (!fs.existsSync(filePath)) return;
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(raw) as Record<string, Record<string, string>>;
+    if (!parsed || typeof parsed !== 'object') return;
+    for (const [anonId, entries] of Object.entries(parsed)) {
+      if (!entries || typeof entries !== 'object') continue;
+      const bucket = new Map<string, string>();
+      for (const [refId, encVal] of Object.entries(entries)) {
+        if (typeof encVal !== 'string') continue;
+        const plain = decryptString(encVal);
+        if (plain) bucket.set(refId, plain);
+      }
+      if (bucket.size > 0) {
+        scopedAnonMemoryVault.set(anonId, bucket);
+      }
+    }
+  } catch {
+    // Ignore corrupt/unreadable vault cache (e.g. rotated ephemeral dev key)
+  }
+}
+
+function persistAnonVaultToDisk(): void {
+  const filePath = getAnonVaultFilePath();
+  if (!filePath) return;
+  try {
+    const serialized: Record<string, Record<string, string>> = {};
+    for (const [anonId, entries] of scopedAnonMemoryVault.entries()) {
+      if (entries.size === 0) continue;
+      const encBucket: Record<string, string> = {};
+      for (const [refId, plain] of entries.entries()) {
+        encBucket[refId] = encryptString(plain);
+      }
+      serialized[anonId] = encBucket;
+    }
+    const dir = path.dirname(filePath);
+    fs.mkdirSync(dir, { recursive: true });
+    const tmp = `${filePath}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(serialized, null, 2), 'utf8');
+    fs.renameSync(tmp, filePath);
+  } catch {
+    // Ignore disk write errors in read-only environments
+  }
+}
 
 function assertCryptoReadyForVault(): void {
   if (process.env.NODE_ENV === 'production' && !isMasterEncryptionKeyConfigured()) {
@@ -92,6 +156,7 @@ export async function listVaultCredentialsForRequest(
   if (req.authUser?.id) {
     return getActiveStore().listUserSecretRefs(req.authUser.id);
   }
+  loadAnonVaultFromDisk();
   const combined: Record<string, string> = {};
   const anonId = getOrCreateAnonVaultId(req);
   if (anonId) {
@@ -130,6 +195,7 @@ export async function storeSecretInVault(
     };
   }
 
+  loadAnonVaultFromDisk();
   const anonId = getOrCreateAnonVaultId(req, res)!;
   let mem = scopedAnonMemoryVault.get(anonId);
   if (!mem) {
@@ -137,6 +203,7 @@ export async function storeSecretInVault(
     scopedAnonMemoryVault.set(anonId, mem);
   }
   mem.set(id, trimmed);
+  persistAnonVaultToDisk();
 
   const currentVault = readVaultFromRequest(req);
   currentVault[id] = trimmed;
@@ -158,9 +225,13 @@ export async function removeSecretFromVault(
     return;
   }
 
+  loadAnonVaultFromDisk();
   const anonId = getOrCreateAnonVaultId(req);
   if (anonId) {
-    scopedAnonMemoryVault.get(anonId)?.delete(refId);
+    const mem = scopedAnonMemoryVault.get(anonId);
+    if (mem?.delete(refId)) {
+      persistAnonVaultToDisk();
+    }
   }
   const currentVault = readVaultFromRequest(req);
   if (refId in currentVault) {
@@ -179,14 +250,15 @@ export async function resolveSecretForModel(
       return getActiveStore().getUserSecret(req.authUser.id, credentialRefId);
     }
 
-    const vault = readVaultFromRequest(req);
-    if (vault[credentialRefId]) return vault[credentialRefId];
-
+    loadAnonVaultFromDisk();
     const anonId = getOrCreateAnonVaultId(req);
     if (anonId) {
       const mem = scopedAnonMemoryVault.get(anonId);
       if (mem?.has(credentialRefId)) return mem.get(credentialRefId);
     }
+
+    const vault = readVaultFromRequest(req);
+    if (vault[credentialRefId]) return vault[credentialRefId];
   }
   return inlineApiKey?.trim() || undefined;
 }

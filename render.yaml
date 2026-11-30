@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: omniai-studio
+    runtime: node
+    plan: free
+    buildCommand: npm install --legacy-peer-deps && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_SSL
+        value: "true"
+      - key: ALLOW_LOCAL_FILE_DB
+        value: "false"
+      - key: OMNIAI_MASTER_KEY
+        generateValue: true
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_URL
+        sync: false

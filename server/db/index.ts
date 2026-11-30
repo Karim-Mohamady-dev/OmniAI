@@ -1,3 +1,4 @@
+import { DrizzleCloudSqlStore, isCloudSqlConfigured } from '../../src/db/cloudSqlStore.ts';
 import { isIsolatedTestHarness } from '../config/envValidator.ts';
 import { defaultMultiUserStore } from './multiUserStore.ts';
 import { PostgresMultiUserStore } from './postgresStore.ts';
@@ -5,6 +6,7 @@ import type { DatabaseHealthStatus, UserWorkspaceStore } from './storeTypes.ts';
 
 let activeStore: UserWorkspaceStore = defaultMultiUserStore;
 let pgStoreInstance: PostgresMultiUserStore | null = null;
+let cloudSqlInstance: DrizzleCloudSqlStore | null = null;
 let databaseUnavailableError: string | null = null;
 let initialized = false;
 
@@ -17,7 +19,7 @@ export function isProductionHostedDatabaseRequired(): boolean {
 }
 
 export async function initializeActiveStore(): Promise<DatabaseHealthStatus> {
-  if (initialized && pgStoreInstance) {
+  if (initialized && (pgStoreInstance || cloudSqlInstance)) {
     return getDatabaseHealthStatus();
   }
 
@@ -28,6 +30,7 @@ export async function initializeActiveStore(): Promise<DatabaseHealthStatus> {
     databaseUnavailableError =
       'OMNIAI_TEST_MEMORY_DB=true cannot be used in production outside an isolated localhost test harness.';
     pgStoreInstance = null;
+    cloudSqlInstance = null;
     initialized = true;
     return {
       ok: false,
@@ -36,6 +39,16 @@ export async function initializeActiveStore(): Promise<DatabaseHealthStatus> {
       latencyMs: 0,
       detail: databaseUnavailableError,
     };
+  }
+
+  if (!isolatedHarness && isCloudSqlConfigured()) {
+    const cloudStore = new DrizzleCloudSqlStore();
+    cloudSqlInstance = cloudStore;
+    pgStoreInstance = null;
+    activeStore = cloudStore;
+    databaseUnavailableError = null;
+    initialized = true;
+    return cloudStore.healthCheck();
   }
 
   const databaseUrl = process.env.DATABASE_URL?.trim();

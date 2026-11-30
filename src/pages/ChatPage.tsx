@@ -612,10 +612,10 @@ export function ChatPage() {
   const recentConvs = filteredConvs.filter((c) => !c.pinned);
 
   return (
-    <div className="h-[calc(100vh-3.5rem)] flex bg-slate-50 dark:bg-slate-950">
-      {/* Conversation Sidebar */}
-      <aside className="hidden md:flex w-72 shrink-0 flex-col border-e border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div className="p-3 border-b border-slate-200 dark:border-slate-800 space-y-2.5">
+    <div className="h-[calc(100vh-3.5rem)] flex bg-white dark:bg-[#212121]">
+      {/* ChatGPT-style Conversation Sidebar */}
+      <aside className="hidden md:flex w-68 shrink-0 flex-col border-e border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717]">
+        <div className="p-3 border-b border-neutral-200/80 dark:border-neutral-800 space-y-2.5">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -625,7 +625,7 @@ export function ChatPage() {
                 );
                 setActiveConversationId(c.id);
               }}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 text-neutral-900 dark:text-neutral-100 transition-colors"
             >
               <Plus className="h-4 w-4" />
               <span>{t('newChat')}</span>
@@ -633,7 +633,7 @@ export function ChatPage() {
             <button
               type="button"
               onClick={() => setCreatingFolder((v) => !v)}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
+              className="p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-neutral-100"
               title="New Folder"
             >
               <FolderPlus className="h-4 w-4" />
@@ -648,11 +648,11 @@ export function ChatPage() {
                 value={newFolderName}
                 onChange={(e) => setNewFolderName(e.target.value)}
                 placeholder={t('newFolderPrompt')}
-                className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1 text-xs"
+                className="flex-1 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1 text-xs"
               />
               <button
                 type="submit"
-                className="px-2 py-1 text-xs rounded-lg bg-blue-600 text-white"
+                className="px-2.5 py-1 text-xs rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
               >
                 {t('save')}
               </button>
@@ -667,8 +667,8 @@ export function ChatPage() {
                 onClick={() => setSelectedFolderId('all')}
                 className={`px-2 py-1 rounded-md text-[11px] font-medium whitespace-nowrap ${
                   selectedFolderId === 'all'
-                    ? 'bg-blue-600/10 text-blue-600 dark:text-blue-400'
-                    : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'bg-neutral-200/80 dark:bg-neutral-800 text-neutral-900 dark:text-white'
+                    : 'text-neutral-500 hover:bg-neutral-200/50 dark:hover:bg-neutral-800'
                 }`}
               >
                 {t('allFolders')}
@@ -680,8 +680,8 @@ export function ChatPage() {
                     onClick={() => setSelectedFolderId(fld.id)}
                     className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium whitespace-nowrap ${
                       selectedFolderId === fld.id
-                        ? 'bg-blue-600/10 text-blue-600 dark:text-blue-400'
-                        : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-neutral-200/80 dark:bg-neutral-800 text-neutral-900 dark:text-white'
+                        : 'text-neutral-500 hover:bg-neutral-200/50 dark:hover:bg-neutral-800'
                     }`}
                   >
                     <Folder className="h-3 w-3" />
@@ -693,7 +693,7 @@ export function ChatPage() {
                       if (selectedFolderId === fld.id) setSelectedFolderId('all');
                       deleteFolder(fld.id);
                     }}
-                    className="hidden group-hover:inline-flex p-0.5 text-slate-400 hover:text-red-500"
+                    className="hidden group-hover:inline-flex p-0.5 text-neutral-400 hover:text-red-500"
                     title="Remove folder"
                   >
                     <X className="h-3 w-3" />
@@ -704,13 +704,13 @@ export function ChatPage() {
           )}
 
           <div className="relative">
-            <Search className="h-3.5 w-3.5 text-slate-400 absolute start-2.5 top-2.5" />
+            <Search className="h-3.5 w-3.5 text-neutral-400 absolute start-2.5 top-2.5" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('searchConversations')}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 ps-8 pe-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-600"
+              className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 ps-8 pe-3 py-1.5 text-xs text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-400"
             />
           </div>
         </div>
@@ -718,7 +718,7 @@ export function ChatPage() {
         <div className="flex-1 overflow-y-auto p-2 space-y-4">
           {pinnedConvs.length > 0 && (
             <div>
-              <p className="px-2 pb-1 text-[11px] font-semibold text-slate-400">
+              <p className="px-2 pb-1 text-[11px] font-semibold text-neutral-400">
                 {t('pinned')}
               </p>
               <div className="space-y-0.5">
@@ -864,12 +864,12 @@ export function ChatPage() {
         }}
       >
         {/* Chat Sub-Header */}
-        <div className="min-h-12 shrink-0 px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="min-h-12 shrink-0 px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-[#212121]">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setMobileConvOpen(true)}
-              className="md:hidden p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+              className="md:hidden p-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300"
               title="Conversations"
             >
               <MessageSquare className="h-4 w-4" />
@@ -882,7 +882,7 @@ export function ChatPage() {
                 if (!activeConv) return;
                 saveConversation({ ...activeConv, selectedModelId: e.target.value });
               }}
-              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-900 dark:text-slate-100 max-w-[230px]"
+              className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-[#F9F9F9] dark:bg-neutral-800 px-2.5 py-1.5 text-xs font-medium text-neutral-900 dark:text-neutral-100 max-w-[230px]"
             >
               <option value="auto">
                 {t('autoMode')} ({settings.routingMode} · {enabledModels.length})
@@ -901,7 +901,7 @@ export function ChatPage() {
                 if (!activeConv) return;
                 saveConversation({ ...activeConv, chatMode: e.target.value as ChatMode });
               }}
-              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-900 dark:text-slate-100"
+              className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-[#F9F9F9] dark:bg-neutral-800 px-2.5 py-1.5 text-xs font-medium text-neutral-900 dark:text-neutral-100"
             >
               <option value="general">Mode: General</option>
               <option value="coding">Mode: Coding</option>
@@ -920,7 +920,7 @@ export function ChatPage() {
                     folderId: e.target.value || undefined,
                   })
                 }
-                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5 text-xs text-slate-700 dark:text-slate-300"
+                className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-[#F9F9F9] dark:bg-neutral-800 px-2 py-1.5 text-xs text-neutral-700 dark:text-neutral-300"
               >
                 <option value="">No folder</option>
                 {folders.map((f) => (
@@ -932,7 +932,7 @@ export function ChatPage() {
             )}
 
             {isStreaming && activeRespondingModel && (
-              <span className="text-xs text-blue-600 dark:text-blue-400 font-medium truncate">
+              <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium truncate">
                 {t('currentlyResponding')}: {activeRespondingModel}
               </span>
             )}
@@ -944,8 +944,8 @@ export function ChatPage() {
               onClick={() => setShowFallbackHistory((v) => !v)}
               className={`p-1.5 rounded-lg text-xs inline-flex items-center gap-1 transition-colors ${
                 showFallbackHistory
-                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                  : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                  : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'
               }`}
               title={t('fallbackHistory')}
             >
@@ -958,8 +958,8 @@ export function ChatPage() {
               onClick={() => setShowSystemPrompt((s) => !s)}
               className={`p-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 transition-colors ${
                 showSystemPrompt
-                  ? 'bg-blue-600/10 text-blue-600 dark:text-blue-400'
-                  : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  ? 'bg-neutral-200 dark:bg-neutral-800 text-neutral-900 dark:text-white'
+                  : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'
               }`}
               title="System Instruction"
             >
@@ -972,7 +972,7 @@ export function ChatPage() {
                 <button
                   type="button"
                   onClick={handleExportConversation}
-                  className="p-1.5 rounded-lg text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1"
+                  className="p-1.5 rounded-lg text-xs text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 inline-flex items-center gap-1"
                   title={t('exportConversation')}
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -984,7 +984,7 @@ export function ChatPage() {
                   onClick={() =>
                     saveConversation({ ...activeConv, messages: [], updatedAt: Date.now() })
                   }
-                  className="p-1.5 rounded-lg text-xs text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1"
+                  className="p-1.5 rounded-lg text-xs text-neutral-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1"
                   title={t('clearContext')}
                 >
                   <Eraser className="h-3.5 w-3.5" />
@@ -997,8 +997,8 @@ export function ChatPage() {
 
         {/* Optional System Prompt Bar */}
         {showSystemPrompt && activeConv && (
-          <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70">
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+          <div className="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717]">
+            <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
               Conversation System Instruction (preserved across automatic model switches)
             </label>
             <textarea
@@ -1007,36 +1007,36 @@ export function ChatPage() {
               onChange={(e) =>
                 saveConversation({ ...activeConv, systemInstruction: e.target.value })
               }
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+              className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs text-neutral-900 dark:text-neutral-100"
             />
           </div>
         )}
 
         {/* Fallback History Panel */}
         {showFallbackHistory && (
-          <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 max-h-48 overflow-y-auto space-y-2">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-200">
+          <div className="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717] max-h-48 overflow-y-auto space-y-2">
+            <div className="flex items-center justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-200">
               <span>{t('fallbackHistory')}</span>
               <button
                 type="button"
                 onClick={() => setShowFallbackHistory(false)}
-                className="text-slate-400 hover:text-slate-700"
+                className="text-neutral-400 hover:text-neutral-700"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
             {fallbackHistory.length === 0 ? (
-              <p className="text-xs text-slate-500">No fallback events recorded yet.</p>
+              <p className="text-xs text-neutral-500">No fallback events recorded yet.</p>
             ) : (
               fallbackHistory.slice(0, 10).map((f) => (
                 <div
                   key={f.id}
-                  className="text-xs rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-2.5 py-1.5 flex items-center justify-between gap-2"
+                  className="text-xs rounded border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-2.5 py-1.5 flex items-center justify-between gap-2"
                 >
                   <span className="truncate">
                     <strong>{f.failedModel}</strong> → <strong>{f.nextSelectedModel}</strong> ({f.errorKind})
                   </span>
-                  <span className="text-[11px] text-slate-400 shrink-0">
+                  <span className="text-[11px] text-neutral-400 shrink-0">
                     {formatRelativeTime(f.timestamp)}
                   </span>
                 </div>
@@ -1058,23 +1058,23 @@ export function ChatPage() {
           </div>
         )}
 
-        {/* Messages Scroll Area */}
+        {/* ChatGPT-style Centered Messages Canvas */}
         <div className="flex-1 overflow-y-auto px-4 py-6">
           <div className="max-w-3xl mx-auto space-y-6">
             {activeConv?.branchedFromTitle && (
-              <div className="text-xs text-slate-500 flex items-center gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2">
+              <div className="text-xs text-neutral-500 flex items-center gap-1.5 border-b border-neutral-200 dark:border-neutral-800 pb-2">
                 <GitBranch className="h-3.5 w-3.5" />
                 <span>Branched from {activeConv.branchedFromTitle}</span>
               </div>
             )}
 
             {!activeConv || activeConv.messages.length === 0 ? (
-              <div className="py-16 text-center space-y-3">
-                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                  Unified Multi-Model AI Chat
+              <div className="py-20 text-center space-y-3">
+                <h2 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 font-display">
+                  {t('chatWelcomeTitle')}
                 </h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-                  Send text, code files, or images. In Auto Fallback Mode, OmniAI Studio automatically routes across your configured priority models if rate limits or outages occur.
+                <p className="text-sm text-neutral-500 dark:text-neutral-400 max-w-md mx-auto leading-relaxed">
+                  {t('chatWelcomeSubtitle')}
                 </p>
               </div>
             ) : (
@@ -1101,10 +1101,10 @@ export function ChatPage() {
                     )}
 
                     <div
-                      className={`max-w-[92%] sm:max-w-[85%] rounded-xl px-4 py-3 text-sm ${
+                      className={`text-[15px] ${
                         isUser
-                          ? 'bg-blue-600 text-white'
-                          : 'w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100'
+                          ? 'max-w-[85%] sm:max-w-[78%] rounded-2xl bg-[#F4F4F4] dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100 px-4 py-3'
+                          : 'w-full py-1 text-neutral-900 dark:text-neutral-100'
                       }`}
                     >
                       {/* Attachments */}
@@ -1291,27 +1291,30 @@ export function ChatPage() {
           </div>
         )}
 
-        {/* Composer */}
-        <div className="shrink-0 p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <form onSubmit={handleSend} className="max-w-3xl mx-auto space-y-2.5">
+        {/* ChatGPT-style Unified Prompt Composer */}
+        <div className="shrink-0 px-4 pb-5 pt-2 bg-white dark:bg-[#212121]">
+          <form
+            onSubmit={handleSend}
+            className="max-w-3xl mx-auto rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-[#F9F9F9] dark:bg-[#2F2F2F] p-2.5 shadow-xs space-y-2"
+          >
             {attachments.length > 0 && (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 px-1">
                 {attachments.map((att) => (
                   <div
                     key={att.id}
-                    className="inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                    className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-2.5 py-1.5 text-xs"
                   >
                     {att.mimeType.startsWith('image/') ? (
-                      <ImageIcon className="h-3.5 w-3.5 text-blue-500" />
+                      <ImageIcon className="h-3.5 w-3.5 text-emerald-600" />
                     ) : (
-                      <FileText className="h-3.5 w-3.5 text-slate-500" />
+                      <FileText className="h-3.5 w-3.5 text-neutral-500" />
                     )}
                     <span className="max-w-[140px] truncate font-mono">{att.name}</span>
-                    <span className="text-slate-400 tabular-nums">{formatBytes(att.size)}</span>
+                    <span className="text-neutral-400 tabular-nums">{formatBytes(att.size)}</span>
                     <button
                       type="button"
                       onClick={() => setAttachments((p) => p.filter((a) => a.id !== att.id))}
-                      className="text-slate-400 hover:text-red-500"
+                      className="text-neutral-400 hover:text-red-500"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1320,56 +1323,58 @@ export function ChatPage() {
               </div>
             )}
 
-            <div className="flex items-end gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept="image/*,.txt,.md,.json,.ts,.tsx,.js,.jsx,.css,.html,.py,.sql,.csv,.yml,.yaml"
-                className="hidden"
-                onChange={(e) => {
-                  if (e.target.files?.length) {
-                    readSelectedFiles(e.target.files);
-                    e.target.value = '';
-                  }
-                }}
-              />
+            <textarea
+              rows={2}
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSend();
+                }
+              }}
+              placeholder={t('typeMessagePlaceholder')}
+              className="w-full min-h-[44px] max-h-36 resize-y bg-transparent px-2 py-1.5 text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none"
+            />
 
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
-                title={t('attachFiles')}
-              >
-                <Paperclip className="h-4 w-4" />
-              </button>
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex items-center gap-1.5">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept="image/*,.txt,.md,.json,.ts,.tsx,.js,.jsx,.css,.html,.py,.sql,.csv,.yml,.yaml"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files?.length) {
+                      readSelectedFiles(e.target.files);
+                      e.target.value = '';
+                    }
+                  }}
+                />
 
-              <button
-                type="button"
-                onClick={handleVoiceToggle}
-                className={`p-2.5 rounded-lg border shrink-0 transition-colors ${
-                  listeningVoice
-                    ? 'border-red-500 bg-red-50 dark:bg-red-950/40 text-red-600'
-                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-                title={t('voiceInput')}
-              >
-                {listeningVoice ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="p-2 rounded-lg text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200/70 dark:hover:bg-neutral-700 shrink-0"
+                  title={t('attachFiles')}
+                >
+                  <Paperclip className="h-4 w-4" />
+                </button>
 
-              <textarea
-                rows={1}
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSend();
-                  }
-                }}
-                placeholder={t('typeMessagePlaceholder')}
-                className="flex-1 min-h-[42px] max-h-36 resize-y rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
+                <button
+                  type="button"
+                  onClick={handleVoiceToggle}
+                  className={`p-2 rounded-lg shrink-0 transition-colors ${
+                    listeningVoice
+                      ? 'bg-red-100 dark:bg-red-950/40 text-red-600'
+                      : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200/70 dark:hover:bg-neutral-700'
+                  }`}
+                  title={t('voiceInput')}
+                >
+                  {listeningVoice ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </button>
+              </div>
 
               {isStreaming ? (
                 <button
@@ -1379,18 +1384,18 @@ export function ChatPage() {
                     setIsStreaming(false);
                     setActiveRespondingModel(null);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium shrink-0"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-medium shrink-0"
                 >
-                  <Square className="h-4 w-4" />
+                  <Square className="h-3.5 w-3.5" />
                   <span>{t('stopGenerating')}</span>
                 </button>
               ) : (
                 <button
                   type="submit"
                   disabled={!inputText.trim() && attachments.length === 0}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-sm font-medium shrink-0"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 disabled:opacity-35 text-xs font-medium shrink-0 transition-colors"
                 >
-                  <Send className="h-4 w-4" />
+                  <Send className="h-3.5 w-3.5" />
                   <span>{t('send')}</span>
                 </button>
               )}
@@ -1465,8 +1470,8 @@ function ConversationRow({
       onClick={onSelect}
       className={`group flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg cursor-pointer transition-colors ${
         active
-          ? 'bg-blue-600/10 text-blue-600 dark:text-blue-400'
-          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+          ? 'bg-neutral-200/80 dark:bg-neutral-800 text-neutral-900 dark:text-white'
+          : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200/50 dark:hover:bg-neutral-800/60'
       }`}
     >
       <div className="min-w-0 flex-1">

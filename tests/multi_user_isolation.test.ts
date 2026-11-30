@@ -308,6 +308,10 @@ describe('Multi-User Isolation & Backup Integrity Validation', () => {
   it('returns HTTP 503 cleanly when production database is unavailable and refuses silent fallback', async () => {
     const origNodeEnv = process.env.NODE_ENV;
     const origDbUrl = process.env.DATABASE_URL;
+    const origSqlHost = process.env.SQL_HOST;
+    const origSqlUser = process.env.SQL_USER;
+    const origSqlPassword = process.env.SQL_PASSWORD;
+    const origSqlDbName = process.env.SQL_DB_NAME;
     const origAllowLocal = process.env.ALLOW_LOCAL_FILE_DB;
     const origTestMem = process.env.OMNIAI_TEST_MEMORY_DB;
 
@@ -315,6 +319,10 @@ describe('Multi-User Isolation & Backup Integrity Validation', () => {
       vi.resetModules();
       process.env.NODE_ENV = 'production';
       delete process.env.DATABASE_URL;
+      delete process.env.SQL_HOST;
+      delete process.env.SQL_USER;
+      delete process.env.SQL_PASSWORD;
+      delete process.env.SQL_DB_NAME;
       delete process.env.ALLOW_LOCAL_FILE_DB;
       delete process.env.OMNIAI_TEST_MEMORY_DB;
 
@@ -346,6 +354,14 @@ describe('Multi-User Isolation & Backup Integrity Validation', () => {
       else process.env.NODE_ENV = origNodeEnv;
       if (origDbUrl === undefined) delete process.env.DATABASE_URL;
       else process.env.DATABASE_URL = origDbUrl;
+      if (origSqlHost === undefined) delete process.env.SQL_HOST;
+      else process.env.SQL_HOST = origSqlHost;
+      if (origSqlUser === undefined) delete process.env.SQL_USER;
+      else process.env.SQL_USER = origSqlUser;
+      if (origSqlPassword === undefined) delete process.env.SQL_PASSWORD;
+      else process.env.SQL_PASSWORD = origSqlPassword;
+      if (origSqlDbName === undefined) delete process.env.SQL_DB_NAME;
+      else process.env.SQL_DB_NAME = origSqlDbName;
       if (origAllowLocal === undefined) delete process.env.ALLOW_LOCAL_FILE_DB;
       else process.env.ALLOW_LOCAL_FILE_DB = origAllowLocal;
       if (origTestMem === undefined) delete process.env.OMNIAI_TEST_MEMORY_DB;

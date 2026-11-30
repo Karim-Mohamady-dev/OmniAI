@@ -28,10 +28,10 @@ export function TerminalOutputPanel({ logs, onClear }: TerminalOutputPanelProps)
   });
 
   return (
-    <div className="h-full flex flex-col bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
-      <div className="h-9 shrink-0 px-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+    <div className="h-full flex flex-col bg-white dark:bg-[#212121] border-t border-neutral-200 dark:border-neutral-800">
+      <div className="h-9 shrink-0 px-3 flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717]">
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-300">
             <TerminalIcon className="h-3.5 w-3.5" />
             <span>{t('terminalOutput')}</span>
           </span>
@@ -44,8 +44,8 @@ export function TerminalOutputPanel({ logs, onClear }: TerminalOutputPanelProps)
                 onClick={() => setFilter(f)}
                 className={`px-2 py-0.5 rounded capitalize ${
                   filter === f
-                    ? 'bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    ? 'bg-neutral-200 dark:bg-[#2F2F2F] text-neutral-900 dark:text-neutral-100 font-medium'
+                    : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
                 }`}
               >
                 {f}
@@ -55,7 +55,7 @@ export function TerminalOutputPanel({ logs, onClear }: TerminalOutputPanelProps)
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
             <Laptop className="h-3.5 w-3.5" />
             <span>
               {caps.supportsLocalTerminalExec
@@ -67,7 +67,7 @@ export function TerminalOutputPanel({ logs, onClear }: TerminalOutputPanelProps)
           <button
             type="button"
             onClick={onClear}
-            className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+            className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
             title="Clear logs"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -75,9 +75,9 @@ export function TerminalOutputPanel({ logs, onClear }: TerminalOutputPanelProps)
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-2.5 font-mono text-xs space-y-1 bg-slate-50 dark:bg-slate-950" dir="ltr">
+      <div className="flex-1 overflow-y-auto p-2.5 font-mono text-xs space-y-1 bg-[#F9F9F9] dark:bg-[#171717]" dir="ltr">
         {visibleLogs.length === 0 ? (
-          <p className="text-slate-400 dark:text-slate-500 px-1 py-2">
+          <p className="text-neutral-400 dark:text-neutral-500 px-1 py-2">
             No build or runtime log entries yet.
           </p>
         ) : (
@@ -87,13 +87,13 @@ export function TerminalOutputPanel({ logs, onClear }: TerminalOutputPanelProps)
                 ? 'text-red-600 dark:text-red-400'
                 : entry.level === 'warn'
                   ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-slate-700 dark:text-slate-300';
+                  : 'text-neutral-700 dark:text-neutral-300';
             return (
               <div key={entry.id} className={`flex items-start gap-2 leading-relaxed ${color}`}>
-                <span className="text-slate-400 shrink-0 tabular-nums">
+                <span className="text-neutral-400 shrink-0 tabular-nums">
                   {new Date(entry.timestamp).toLocaleTimeString()}
                 </span>
-                <span className="text-slate-500 shrink-0">[{entry.source}]</span>
+                <span className="text-neutral-500 shrink-0">[{entry.source}]</span>
                 <span className="whitespace-pre-wrap break-words">{entry.message}</span>
               </div>
             );

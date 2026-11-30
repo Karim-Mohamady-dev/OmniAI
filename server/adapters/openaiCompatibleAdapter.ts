@@ -13,6 +13,7 @@ import {
   validateModelConfigId,
   type ProviderAdapter,
 } from './base.ts';
+import { extractRateLimitFromHeaders } from './balanceFetcher.ts';
 
 function resolveEndpoint(baseUrl?: string): string {
   const clean = (baseUrl || 'https://api.openai.com/v1').trim().replace(/\/+$/, '');
@@ -133,12 +134,14 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
         };
       }
 
+      const rateLimit = extractRateLimitFromHeaders(res.headers);
       const data = (await res.json().catch(() => ({}))) as { model?: string };
       return {
         ok: true,
         latencyMs,
         message: `Connected (${latencyMs}ms)`,
         modelReported: data.model || model.modelId.trim(),
+        ...(rateLimit ? { rateLimit } : {}),
       };
     } catch (err) {
       const latencyMs = Date.now() - started;

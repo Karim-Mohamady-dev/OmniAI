@@ -247,9 +247,23 @@ export function validateEnvironmentConfig(
     });
   }
 
-  // 3. DATABASE_URL & DATABASE_SSL
+  // 3. Cloud SQL (SQL_*) or external DATABASE_URL
+  const cloudSqlConfigured = Boolean(
+    env.SQL_HOST?.trim() &&
+      env.SQL_USER?.trim() &&
+      env.SQL_PASSWORD?.trim() &&
+      env.SQL_DB_NAME?.trim()
+  );
   const dbCheck = isValidDatabaseUrl(env.DATABASE_URL);
-  if (dbCheck.valid) {
+  if (cloudSqlConfigured) {
+    checks.push({
+      name: 'CLOUD_SQL',
+      requiredInProduction: !allowLocalFileDb,
+      status: 'set',
+      severity: 'ok',
+      message: 'Cloud SQL PostgreSQL runtime variables (SQL_HOST, SQL_USER, SQL_PASSWORD, SQL_DB_NAME) configured.',
+    });
+  } else if (dbCheck.valid) {
     checks.push({
       name: 'DATABASE_URL',
       requiredInProduction: !allowLocalFileDb,
@@ -283,7 +297,7 @@ export function validateEnvironmentConfig(
     message:
       dbSsl === 'true' || dbSsl === 'require'
         ? 'TLS/SSL enabled for PostgreSQL pool.'
-        : 'PostgreSQL SSL disabled (enable for managed cloud databases).',
+        : 'PostgreSQL SSL disabled (Cloud SQL Auth Proxy handles transport).',
   });
 
   // 4. OMNIAI_MASTER_KEY & SESSION_SECRET

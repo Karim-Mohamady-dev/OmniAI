@@ -296,6 +296,7 @@ if (rootEl) createRoot(rootEl).render(<App />);`
       entryPoints: [effectiveEntry],
       bundle: true,
       write: false,
+      logLevel: 'silent',
       format: 'iife',
       platform: 'browser',
       target: ['es2020'],

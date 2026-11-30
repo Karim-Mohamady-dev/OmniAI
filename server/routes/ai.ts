@@ -1,5 +1,6 @@
 import express from 'express';
 import { isPlaceholderOrWeakSecret } from '../config/envValidator.ts';
+import { fetchBalancesForModels } from '../adapters/balanceFetcher.ts';
 import { inferCapabilitiesForModel } from '../adapters/capabilities.ts';
 import { getAdapterForProtocol } from '../adapters/registry.ts';
 import { validateExternalModelUrl } from '../middleware/security.ts';
@@ -53,6 +54,23 @@ router.get('/capabilities', (_req, res) => {
 
 router.get('/metrics', (_req, res) => {
   res.json(getAllModelHealthMetrics());
+});
+
+router.post('/balances', async (req, res) => {
+  try {
+    const { models } = req.body as { models?: ServerModelConfig[] };
+    if (!Array.isArray(models) || models.length === 0) {
+      res.json({ fetchedAt: Date.now(), balances: {} });
+      return;
+    }
+    const hydrated = await hydrateModelSecrets(req, models.slice(0, 2000));
+    const balances = await fetchBalancesForModels(hydrated);
+    res.json({ fetchedAt: Date.now(), balances });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'Failed to fetch provider balances.',
+    });
+  }
 });
 
 router.post('/cooldown/reset', (req, res) => {

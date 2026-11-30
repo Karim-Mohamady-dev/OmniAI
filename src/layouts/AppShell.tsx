@@ -6,13 +6,18 @@ import {
   Cpu,
   FolderGit2,
   FolderKanban,
+  Languages,
   LayoutDashboard,
   Menu,
   MessageSquare,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Search,
   Settings,
   Stethoscope,
+  Sun,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -37,9 +42,11 @@ export function AppShell({ children }: AppShellProps) {
     githubStatus,
     authUser,
     settings,
+    updateSettings,
   } = useApp();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -108,95 +115,122 @@ export function AppShell({ children }: AppShellProps) {
     setMobileMenuOpen(false);
   };
 
+  const isDarkActive =
+    settings.theme === 'dark' ||
+    (settings.theme === 'system' &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+  const toggleLanguage = () => {
+    updateSettings({ language: settings.language === 'ar' ? 'en' : 'ar' });
+  };
+
+  const toggleTheme = () => {
+    updateSettings({ theme: isDarkActive ? 'light' : 'dark' });
+  };
+
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 border-e border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div className="h-14 flex items-center justify-between px-5 border-b border-slate-200 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={() => navigate('dashboard')}
-            className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0 font-display"
-          >
-            {t('appName')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setOnboardingOpen(true)}
-            title={t('guidedTour')}
-            aria-label={t('guidedTour')}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            <Compass className="h-4 w-4" />
-          </button>
-        </div>
-
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Primary Navigation">
-          {navItems.map((item) => {
-            const active = route === item.id;
-            return (
+    <div className="min-h-screen flex bg-white dark:bg-[#212121] text-neutral-900 dark:text-neutral-100">
+      {/* Desktop ChatGPT-style Sidebar */}
+      {!sidebarCollapsed && (
+        <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:shrink-0 border-e border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717]">
+          <div className="h-14 flex items-center justify-between px-4 border-b border-neutral-200/80 dark:border-neutral-800">
+            <button
+              type="button"
+              onClick={() => navigate('dashboard')}
+              className="text-base font-bold tracking-tight text-neutral-900 dark:text-neutral-100 whitespace-nowrap shrink-0 font-display"
+            >
+              {t('appName')}
+            </button>
+            <div className="flex items-center gap-1">
               <button
-                key={item.id}
                 type="button"
-                onClick={() => navigate(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
-                  active
-                    ? 'bg-blue-600/10 text-blue-600 dark:text-blue-400'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-100'
-                }`}
+                onClick={() => setOnboardingOpen(true)}
+                title={t('guidedTour')}
+                aria-label={t('guidedTour')}
+                className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-200/60 dark:hover:bg-neutral-800"
               >
-                <span className="shrink-0">{item.icon}</span>
-                <span className="truncate">{item.label}</span>
+                <Compass className="h-4 w-4" />
               </button>
-            );
-          })}
-        </nav>
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(true)}
+                title="Collapse sidebar"
+                aria-label="Collapse sidebar"
+                className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-200/60 dark:hover:bg-neutral-800"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
 
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2 text-xs text-slate-500 dark:text-slate-400">
-          <div className="flex items-center justify-between gap-2">
-            <span>{t('activeModel')}</span>
-            <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300 truncate max-w-[120px]">
-              {primaryModel ? primaryModel.displayName : 'None'}
-            </span>
+          <nav className="flex-1 px-2.5 py-3 space-y-0.5 overflow-y-auto" aria-label="Primary Navigation">
+            {navItems.map((item) => {
+              const active = route === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigate(item.id)}
+                  className={`w-full flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+                    active
+                      ? 'bg-neutral-200/80 dark:bg-neutral-800 text-neutral-900 dark:text-white'
+                      : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200/50 dark:hover:bg-neutral-800/60 hover:text-neutral-900 dark:hover:text-neutral-100'
+                  }`}
+                >
+                  <span className="shrink-0">{item.icon}</span>
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="p-3.5 border-t border-neutral-200/80 dark:border-neutral-800 space-y-2 text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="flex items-center justify-between gap-2">
+              <span>{t('activeModel')}</span>
+              <span className="font-mono tabular-nums text-neutral-800 dark:text-neutral-200 truncate max-w-[110px]">
+                {primaryModel ? primaryModel.displayName : 'None'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span>GitHub</span>
+              <span className="text-neutral-700 dark:text-neutral-300 truncate">
+                {githubStatus.connected && githubStatus.user
+                  ? `@${githubStatus.user.login}`
+                  : 'Not connected'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAccountOpen(true)}
+              className="w-full pt-2 border-t border-neutral-200/70 dark:border-neutral-800 flex items-center justify-between gap-2 text-start hover:text-neutral-900 dark:hover:text-neutral-100"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <UserCheck className="h-3.5 w-3.5" />
+                <span>{authUser ? authUser.displayName : 'Local Personal'}</span>
+              </span>
+              <span className="font-mono text-[10px] text-emerald-700 dark:text-emerald-400">
+                {settings.runtimeMode === 'hosted' ? 'hosted' : 'local'}
+              </span>
+            </button>
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <span>GitHub</span>
-            <span className="text-slate-700 dark:text-slate-300 truncate">
-              {githubStatus.connected && githubStatus.user
-                ? `@${githubStatus.user.login}`
-                : 'Not connected'}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setAccountOpen(true)}
-            className="w-full pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-start hover:text-slate-900 dark:hover:text-slate-100"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <UserCheck className="h-3.5 w-3.5" />
-              <span>{authUser ? authUser.displayName : 'Local Personal'}</span>
-            </span>
-            <span className="font-mono text-[10px] text-blue-600 dark:text-blue-400">
-              {settings.runtimeMode === 'hosted' ? 'hosted' : 'local'}
-            </span>
-          </button>
-        </div>
-      </aside>
+        </aside>
+      )}
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-950/60"
+            className="fixed inset-0 bg-neutral-950/40"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-50 w-64 max-w-[80vw] flex flex-col bg-white dark:bg-slate-900 border-e border-slate-200 dark:border-slate-800">
-            <div className="h-14 flex items-center justify-between px-4 border-b border-slate-200 dark:border-slate-800">
+          <aside className="relative z-50 w-64 max-w-[80vw] flex flex-col bg-[#F9F9F9] dark:bg-[#171717] border-e border-neutral-200 dark:border-neutral-800">
+            <div className="h-14 flex items-center justify-between px-4 border-b border-neutral-200 dark:border-neutral-800">
               <span className="text-base font-bold font-display">{t('appName')}</span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
+                className="p-2 text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
                 aria-label="Close navigation"
               >
                 <X className="h-5 w-5" />
@@ -212,8 +246,8 @@ export function AppShell({ children }: AppShellProps) {
                     onClick={() => navigate(item.id)}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-blue-600/10 text-blue-600 dark:text-blue-400'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-neutral-200/80 dark:bg-neutral-800 text-neutral-900 dark:text-white'
+                        : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200/50 dark:hover:bg-neutral-800'
                     }`}
                   >
                     {item.icon}
@@ -228,25 +262,36 @@ export function AppShell({ children }: AppShellProps) {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar Contract: Breadcrumb/Title — Concise Info — Single Primary CTA */}
-        <header className="h-14 shrink-0 flex items-center justify-between gap-4 px-4 sm:px-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Clean ChatGPT-style Top Bar */}
+        <header className="h-14 shrink-0 flex items-center justify-between gap-4 px-4 sm:px-6 border-b border-neutral-200/90 dark:border-neutral-800 bg-white dark:bg-[#212121]">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ms-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="lg:hidden p-2 -ms-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
               aria-label="Open navigation"
             >
               <Menu className="h-5 w-5" />
             </button>
+            {sidebarCollapsed && (
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(false)}
+                title="Expand sidebar"
+                aria-label="Expand sidebar"
+                className="hidden lg:inline-flex p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </button>
+            )}
             <div className="flex items-center gap-2 text-sm min-w-0">
-              <span className="lg:hidden font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+              <span className={`${sidebarCollapsed ? '' : 'lg:hidden'} font-semibold text-neutral-900 dark:text-neutral-100 whitespace-nowrap`}>
                 {t('appName')}
               </span>
-              <span className="lg:hidden text-slate-400" aria-hidden="true">
+              <span className={`${sidebarCollapsed ? '' : 'lg:hidden'} text-neutral-400`} aria-hidden="true">
                 /
               </span>
-              <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
+              <span className="font-medium text-neutral-800 dark:text-neutral-200 truncate">
                 {activeNavLabel}
               </span>
             </div>
@@ -255,8 +300,29 @@ export function AppShell({ children }: AppShellProps) {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={toggleLanguage}
+              title={settings.language === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
+              aria-label={settings.language === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 whitespace-nowrap shrink-0"
+            >
+              <Languages className="h-3.5 w-3.5" />
+              <span>{settings.language === 'ar' ? t('switchToEnglish') : t('switchToArabic')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDarkActive ? t('themeLight') : t('themeDark')}
+              aria-label={isDarkActive ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 shrink-0"
+            >
+              {isDarkActive ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setCommandOpen(true)}
-              className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 text-xs rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 whitespace-nowrap shrink-0"
             >
               <Search className="h-3.5 w-3.5" />
               <span>{t('commandPalette')}</span>
@@ -265,7 +331,7 @@ export function AppShell({ children }: AppShellProps) {
             <button
               type="button"
               onClick={() => setAccountOpen(true)}
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 whitespace-nowrap shrink-0"
             >
               <UserCheck className="h-3.5 w-3.5" />
               <span>{authUser ? authUser.displayName : 'Local'}</span>
@@ -274,7 +340,7 @@ export function AppShell({ children }: AppShellProps) {
             <button
               type="button"
               onClick={handlePrimaryTopAction}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>{primaryActionLabel}</span>
@@ -282,7 +348,7 @@ export function AppShell({ children }: AppShellProps) {
           </div>
         </header>
 
-        <main className="flex-1 min-h-0 overflow-y-auto">{children}</main>
+        <main className="flex-1 min-h-0 overflow-y-auto bg-white dark:bg-[#212121]">{children}</main>
       </div>
 
       <CommandPalette

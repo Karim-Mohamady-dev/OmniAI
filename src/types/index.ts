@@ -49,6 +49,30 @@ export interface ModelPricingConfig {
   source?: 'custom' | 'provider-reported' | 'unavailable';
 }
 
+export interface ModelQuotaConfig {
+  limitUsd?: number;
+  limitTokens?: number;
+  limitRequests?: number;
+}
+
+export interface LiveProviderBalanceInfo {
+  source: 'provider-api' | 'rate-limit-headers' | 'local-budget' | 'usage-only';
+  fetchedAt: number;
+  currency?: string;
+  limitUsd?: number;
+  usedUsd?: number;
+  remainingUsd?: number;
+  limitRequests?: number;
+  usedRequests?: number;
+  remainingRequests?: number;
+  limitTokens?: number;
+  usedTokens?: number;
+  remainingTokens?: number;
+  resetTokens?: string;
+  resetRequests?: string;
+  note?: string;
+}
+
 export interface ModelHealthEvent {
   ts: number;
   ok: boolean;
@@ -67,6 +91,9 @@ export interface AIModelConfig {
   apiKey?: string;
   credentialRefId?: string;
   maskedApiKey?: string;
+  keyFingerprint?: string;
+  baseDisplayName?: string;
+  accountIndex?: number;
   useServerEnvKey?: boolean;
   protocol: ModelProtocol;
   priority: number;
@@ -80,6 +107,7 @@ export interface AIModelConfig {
   /** Explicit pricing disclosure: only mark free if provider explicitly offers free access */
   pricingTier?: 'unspecified' | 'paid' | 'free-tier-explicit';
   pricing?: ModelPricingConfig;
+  quota?: ModelQuotaConfig;
   status: ModelConnectionStatus;
   lastError?: string;
   lastLatencyMs?: number;

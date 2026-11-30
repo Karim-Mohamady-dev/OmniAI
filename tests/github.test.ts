@@ -11,6 +11,7 @@ describe('GitHub Integration API Routes', () => {
   let baseUrl = '';
   const origClientId = process.env.GITHUB_CLIENT_ID;
   const origClientSecret = process.env.GITHUB_CLIENT_SECRET;
+  const origAppUrl = process.env.APP_URL;
 
   beforeAll(async () => {
     const app = express();
@@ -33,6 +34,8 @@ describe('GitHub Integration API Routes', () => {
     else process.env.GITHUB_CLIENT_ID = origClientId;
     if (origClientSecret === undefined) delete process.env.GITHUB_CLIENT_SECRET;
     else process.env.GITHUB_CLIENT_SECRET = origClientSecret;
+    if (origAppUrl === undefined) delete process.env.APP_URL;
+    else process.env.APP_URL = origAppUrl;
   });
 
   afterAll(async () => {
@@ -62,6 +65,9 @@ describe('GitHub Integration API Routes', () => {
   it('generates OAuth state cookie with HttpOnly + SameSite=None when configured', async () => {
     process.env.GITHUB_CLIENT_ID = 'gh-client-123';
     process.env.GITHUB_CLIENT_SECRET = 'gh-secret-456';
+    // SameSite=None is only issued over HTTPS (see getCookieOptions); the
+    // test server itself is plain HTTP, so configure an https APP_URL.
+    process.env.APP_URL = 'https://app.example.com';
 
     const res = await fetch(`${baseUrl}/api/github/auth/url`);
     expect(res.status).toBe(200);

@@ -1,3 +1,4 @@
+import { getAuthHeaders } from '../lib/firebase.ts';
 import type { GitHubRepoSummary, GitHubUser } from '../types/index.ts';
 
 export interface GitHubStatusResponse {
@@ -42,7 +43,7 @@ export class GitHubClientError extends Error {
 }
 
 export async function getGitHubStatus(): Promise<GitHubStatusResponse> {
-  const res = await fetch('/api/github/status');
+  const res = await fetch('/api/github/status', { headers: getAuthHeaders() });
   if (!res.ok) {
     return { configured: false, connected: false, callbackUrl: '', user: null };
   }
@@ -55,16 +56,16 @@ export async function getGitHubAuthUrl(): Promise<{
   callbackUrl: string;
   error?: string;
 }> {
-  const res = await fetch('/api/github/auth/url');
+  const res = await fetch('/api/github/auth/url', { headers: getAuthHeaders() });
   return res.json();
 }
 
 export async function disconnectGitHub(): Promise<void> {
-  await fetch('/api/github/disconnect', { method: 'POST' });
+  await fetch('/api/github/disconnect', { method: 'POST', headers: getAuthHeaders() });
 }
 
 export async function listGitHubRepos(): Promise<GitHubRepoSummary[]> {
-  const res = await fetch('/api/github/repos');
+  const res = await fetch('/api/github/repos', { headers: getAuthHeaders() });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new GitHubClientError(err.error || 'Failed to load repositories', res.status, {

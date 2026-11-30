@@ -1,0 +1,43 @@
+runConfig:
+  cpu: 1
+  memoryMiB: 1024
+  minInstances: 0
+  maxInstances: 10
+  concurrency: 80
+
+env:
+  - variable: NODE_ENV
+    value: production
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: DATABASE_SSL
+    value: "true"
+    availability:
+      - RUNTIME
+
+  - variable: ALLOW_LOCAL_FILE_DB
+    value: "false"
+    availability:
+      - RUNTIME
+
+  - variable: DATABASE_URL
+    secret: DATABASE_URL
+    availability:
+      - RUNTIME
+
+  - variable: OMNIAI_MASTER_KEY
+    secret: OMNIAI_MASTER_KEY
+    availability:
+      - RUNTIME
+
+  - variable: SESSION_SECRET
+    secret: SESSION_SECRET
+    availability:
+      - RUNTIME
+
+  - variable: APP_URL
+    secret: APP_URL
+    availability:
+      - RUNTIME

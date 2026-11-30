@@ -4,6 +4,7 @@ import type {
   DiagnosticCategory,
   DiagnosticTestResult,
   FallbackPolicy,
+  LiveProviderBalanceInfo,
   ModelCapabilities,
   ModelConnectionStatus,
   RoutingMode,
@@ -133,6 +134,7 @@ export async function testModelConnection(
   errorKind?: string;
   modelReported?: string;
   detectedCapabilities?: Partial<ModelCapabilities>;
+  rateLimit?: LiveProviderBalanceInfo;
 }> {
   const res = await fetch('/api/ai/test', {
     method: 'POST',
@@ -140,6 +142,34 @@ export async function testModelConnection(
     body: JSON.stringify({ model, timeoutMs }),
   });
   return res.json();
+}
+
+export async function fetchProviderBalances(
+  models: AIModelConfig[]
+): Promise<Record<string, LiveProviderBalanceInfo>> {
+  const payload = models.map((m) => ({
+    id: m.id,
+    displayName: m.displayName,
+    providerName: m.providerName,
+    modelId: m.modelId,
+    baseUrl: m.baseUrl,
+    credentialRefId: m.credentialRefId,
+    useServerEnvKey: m.useServerEnvKey,
+    protocol: m.protocol,
+    priority: m.priority,
+    enabled: m.enabled,
+    apiKey: m.credentialRefId ? undefined : m.apiKey,
+  }));
+
+  const res = await fetch('/api/ai/balances', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ models: payload }),
+  });
+  if (!res.ok) return {};
+  const data = (await res.json()) as { balances?: Record<string, LiveProviderBalanceInfo> };
+  return data.balances || {};
 }
 
 export async function resetServerModelCooldown(configId: string): Promise<void> {

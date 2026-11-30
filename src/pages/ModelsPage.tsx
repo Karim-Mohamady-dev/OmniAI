@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
+  CheckCircle2,
   Download,
   History,
   Info,
@@ -8,6 +10,7 @@ import {
   ShieldAlert,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { ModelCard } from '../components/ModelCard.tsx';
@@ -15,6 +18,11 @@ import { ModelFormModal } from '../components/ModelFormModal.tsx';
 import { useApp } from '../contexts/AppContext.tsx';
 import type { AIModelConfig } from '../types/index.ts';
 import { formatRelativeTime } from '../utils/helpers.ts';
+import {
+  parseModelImportText,
+  prepareModelsForImport,
+  type ModelImportOptions,
+} from '../utils/modelImport.ts';
 
 export function ModelsPage() {
   const {
@@ -44,6 +52,19 @@ export function ModelsPage() {
   const [dragTargetId, setDragTargetId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showHistory, setShowHistory] = useState(false);
+  const [pendingImportItems, setPendingImportItems] = useState<Array<Record<string, unknown>> | null>(
+    null
+  );
+  const [pendingFileName, setPendingFileName] = useState('');
+  const [importingBusy, setImportingBusy] = useState(false);
+  const [importOptions, setImportOptions] = useState<Required<ModelImportOptions>>({
+    skipPlaceholderKeys: true,
+    skipInvalidUrls: true,
+    skipNonChatModels: true,
+    fixKnownBaseUrls: true,
+    deduplicateSameAccount: true,
+    autoNumberDuplicates: true,
+  });
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -100,9 +121,19 @@ export function ModelsPage() {
   };
 
   const handleTestAll = async () => {
-    for (const model of sortedModels.filter((m) => m.enabled)) {
-      await testModel(model.id);
-    }
+    const enabledModels = sortedModels.filter((m) => m.enabled);
+    const concurrency = 5;
+    let index = 0;
+    const worker = async () => {
+      while (index < enabledModels.length) {
+        const current = enabledModels[index];
+        index += 1;
+        await testModel(current.id);
+      }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(concurrency, enabledModels.length) }, () => worker())
+    );
   };
 
   const toggleSelect = (id: string) => {
@@ -132,21 +163,25 @@ export function ModelsPage() {
     });
   };
 
+  const importPreview = useMemo(() => {
+    if (!pendingImportItems) return null;
+    return prepareModelsForImport(pendingImportItems, models, importOptions);
+  }, [pendingImportItems, models, importOptions]);
+
   const handleImportConfigs = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
     try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      if (!Array.isArray(parsed)) {
-        throw new Error('Expected a JSON array of model configurations.');
+      const merged: Array<Record<string, unknown>> = [];
+      for (const file of files) {
+        const text = await file.text();
+        const parsed = parseModelImportText(text);
+        merged.push(...parsed);
       }
-      const count = await importModelsConfig(parsed);
-      pushToast({
-        type: 'success',
-        title: 'Configurations imported',
-        description: `Imported ${count} model(s). Add or verify API keys before running.`,
-      });
+      setPendingImportItems(merged);
+      setPendingFileName(
+        files.length === 1 ? files[0].name : `${files.length} files (${files.map((f) => f.name).join(', ')})`
+      );
     } catch (err) {
       pushToast({
         type: 'error',
@@ -155,6 +190,67 @@ export function ModelsPage() {
       });
     } finally {
       e.target.value = '';
+    }
+  };
+
+  const handleDownloadMergedImportBundle = () => {
+    if (!pendingImportItems) return;
+    const standalone = prepareModelsForImport(pendingImportItems, [], importOptions);
+    if (standalone.modelsToAdd.length === 0) return;
+    const bundle = standalone.modelsToAdd.map((item, idx) => ({
+      displayName: item.displayName,
+      providerName: item.providerName,
+      protocol: item.protocol,
+      modelId: item.modelId,
+      ...(item.baseUrl ? { baseUrl: item.baseUrl } : {}),
+      ...(item.rawApiKey ? { apiKey: item.rawApiKey } : item.isNoKeyNeeded ? { apiKey: 'no-key-needed' } : {}),
+      ...(item.useServerEnvKey ? { useServerEnvKey: true } : {}),
+      priority: idx + 1,
+      enabled: item.enabled,
+      ...(item.maxContextWindow ? { maxContextWindow: item.maxContextWindow } : {}),
+      ...(item.maxOutputTokens ? { maxOutputTokens: item.maxOutputTokens } : {}),
+      ...(item.capabilities ? { capabilities: item.capabilities } : {}),
+      ...(item.pricingTier && item.pricingTier !== 'unspecified' ? { pricingTier: item.pricingTier } : {}),
+      ...(item.pricing ? { pricing: item.pricing } : {}),
+    }));
+
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `omniai-merged-models-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    pushToast({
+      type: 'success',
+      title: `Downloaded merged bundle (${bundle.length} models)`,
+      description: 'Includes every valid model & key across all selected files for clean import anywhere.',
+    });
+  };
+
+  const confirmBulkImport = async () => {
+    if (!pendingImportItems) return;
+    setImportingBusy(true);
+    try {
+      const result = await importModelsConfig(pendingImportItems, importOptions);
+      setPendingImportItems(null);
+      setPendingFileName('');
+      pushToast({
+        type: 'success',
+        title: `Imported ${result.importedCount} model(s)`,
+        description:
+          result.numberedCollisionCount > 0
+            ? `Vaulted keys & auto-numbered ${result.numberedCollisionCount} duplicate account entries (1, 2, 3).`
+            : `Skipped ${result.skippedPlaceholderKey} placeholder key(s) & ${result.skippedInvalidUrl} invalid URL(s).`,
+      });
+    } catch (err) {
+      pushToast({
+        type: 'error',
+        title: 'Import failed',
+        description: err instanceof Error ? err.message : 'Failed to import model configurations.',
+      });
+    } finally {
+      setImportingBusy(false);
     }
   };
 
@@ -175,37 +271,38 @@ export function ModelsPage() {
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {sortedModels.length > 0 && (
-            <>
-              <button
-                type="button"
-                onClick={handleExportConfigs}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>{t('exportConfig')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => importInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                <span>{t('importConfig')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleTestAll}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                <span>Test Enabled</span>
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={handleExportConfigs}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{t('exportConfig')}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => importInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            <span>{t('importConfig')}</span>
+          </button>
+          {sortedModels.length > 0 && (
+            <button
+              type="button"
+              onClick={handleTestAll}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Test Enabled</span>
+            </button>
           )}
           <input
             ref={importInputRef}
             type="file"
-            accept=".json,application/json"
+            multiple
+            accept=".json,.txt,application/json,text/plain"
             onChange={handleImportConfigs}
             className="hidden"
           />
@@ -420,6 +517,212 @@ export function ModelsPage() {
         }}
         onCancel={() => setDeleteTarget(null)}
       />
+
+      {pendingImportItems && importPreview && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('importAuditTitle')}
+        >
+          <div className="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                  {t('importAuditTitle')}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate max-w-md">
+                  {pendingFileName} · {t('importAuditSubtitle')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingImportItems(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                aria-label={t('close')}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50 dark:bg-slate-950">
+                  <div className="text-slate-500 dark:text-slate-400">Total / الإجمالي</div>
+                  <div className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                    {importPreview.summary.totalRaw}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 p-3 bg-emerald-50/70 dark:bg-emerald-950/30">
+                  <div className="text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>Ready / جاهز للاستيراد</span>
+                  </div>
+                  <div className="text-lg font-bold text-emerald-700 dark:text-emerald-300 mt-0.5">
+                    {importPreview.summary.readyCount}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 p-3 bg-amber-50/70 dark:bg-amber-950/30 col-span-2 sm:col-span-1">
+                  <div className="text-amber-700 dark:text-amber-300 flex items-center gap-1">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    <span>Skipped / تم تخطّيه</span>
+                  </div>
+                  <div className="text-lg font-bold text-amber-700 dark:text-amber-300 mt-0.5">
+                    {importPreview.summary.skippedPlaceholderKey +
+                      importPreview.summary.skippedInvalidUrl +
+                      importPreview.summary.skippedNonChat +
+                      importPreview.summary.skippedDuplicateSameAccount +
+                      importPreview.summary.skippedInvalidEntry}
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-2 bg-slate-50/60 dark:bg-slate-950/60">
+                <div className="flex justify-between">
+                  <span className="text-slate-600 dark:text-slate-300">
+                    Placeholder keys (YOUR_KEY_HERE):
+                  </span>
+                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                    {importPreview.summary.skippedPlaceholderKey}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600 dark:text-slate-300">
+                    Invalid Base URLs (e.g. &quot;See provider docs&quot;):
+                  </span>
+                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                    {importPreview.summary.skippedInvalidUrl}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600 dark:text-slate-300">
+                    Non-chat models (embeddings / whisper / image / guard):
+                  </span>
+                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                    {importPreview.summary.nonChatCount}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600 dark:text-slate-300">
+                    Same-account duplicates skipped:
+                  </span>
+                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                    {importPreview.summary.skippedDuplicateSameAccount}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600 dark:text-slate-300">
+                    Auto-fixed endpoints (Cohere compatibility):
+                  </span>
+                  <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                    {importPreview.summary.fixedBaseUrlCount}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600 dark:text-slate-300">
+                    Multi-account / collision renames (1, 2, 3):
+                  </span>
+                  <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">
+                    {importPreview.summary.numberedCollisionCount}
+                  </span>
+                </div>
+              </div>
+
+              {importPreview.summary.sampleRenames.length > 0 && (
+                <div className="rounded-xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/70 dark:bg-blue-950/20 p-3 space-y-1.5">
+                  <div className="font-semibold text-blue-800 dark:text-blue-300">
+                    Auto-numbering preview (1, 2, 3):
+                  </div>
+                  {importPreview.summary.sampleRenames.slice(0, 5).map((r, i) => (
+                    <div
+                      key={`${r.from}-${r.to}-${i}`}
+                      className="text-blue-700 dark:text-blue-300 font-mono truncate"
+                    >
+                      {r.from} {'->'} {r.to}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-2 pt-1">
+                <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={importOptions.skipPlaceholderKeys}
+                    onChange={(e) =>
+                      setImportOptions((prev) => ({
+                        ...prev,
+                        skipPlaceholderKeys: e.target.checked,
+                      }))
+                    }
+                    className="rounded border-slate-300 dark:border-slate-700"
+                  />
+                  <span>{t('skipPlaceholdersLabel')}</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={importOptions.skipNonChatModels}
+                    onChange={(e) =>
+                      setImportOptions((prev) => ({
+                        ...prev,
+                        skipNonChatModels: e.target.checked,
+                      }))
+                    }
+                    className="rounded border-slate-300 dark:border-slate-700"
+                  />
+                  <span>{t('skipNonChatLabel')}</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={importOptions.fixKnownBaseUrls}
+                    onChange={(e) =>
+                      setImportOptions((prev) => ({
+                        ...prev,
+                        fixKnownBaseUrls: e.target.checked,
+                      }))
+                    }
+                    className="rounded border-slate-300 dark:border-slate-700"
+                  />
+                  <span>{t('fixEndpointsLabel')}</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-950">
+              <button
+                type="button"
+                disabled={importingBusy || pendingImportItems.length === 0}
+                onClick={handleDownloadMergedImportBundle}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Download Merged File (.json)</span>
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingImportItems(null)}
+                  className="px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  {t('cancel')}
+                </button>
+                <button
+                  type="button"
+                  disabled={importingBusy || importPreview.summary.readyCount === 0}
+                  onClick={confirmBulkImport}
+                  className="px-4 py-2 text-xs font-medium rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white transition-colors"
+                >
+                  {importingBusy
+                    ? t('loading')
+                    : `${t('importConfirmBtn')} (${importPreview.summary.readyCount})`}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

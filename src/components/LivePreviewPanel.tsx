@@ -61,20 +61,20 @@ export function LivePreviewPanel({
 
   return (
     <div
-      className={`flex flex-col bg-slate-100 dark:bg-slate-950 ${
+      className={`flex flex-col bg-[#F4F4F4] dark:bg-[#171717] ${
         fullscreen ? 'fixed inset-0 z-50' : 'h-full'
       }`}
     >
       {/* Preview Toolbar */}
-      <div className="h-10 shrink-0 px-3 flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">
+      <div className="h-10 shrink-0 px-3 flex items-center justify-between gap-2 border-b border-neutral-200 dark:border-neutral-800 bg-[#F9F9F9] dark:bg-[#171717]">
+        <div className="flex items-center gap-1 p-0.5 rounded-lg bg-neutral-200/70 dark:bg-[#2F2F2F]">
           <button
             type="button"
             onClick={() => setViewport('desktop')}
             className={`px-2 py-1 rounded-md text-xs flex items-center gap-1 transition-colors ${
               viewport === 'desktop'
-                ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 shadow-xs'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-white dark:bg-[#212121] text-neutral-900 dark:text-neutral-100 shadow-xs'
+                : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200'
             }`}
             title={t('desktopView')}
           >
@@ -86,8 +86,8 @@ export function LivePreviewPanel({
             onClick={() => setViewport('tablet')}
             className={`px-2 py-1 rounded-md text-xs flex items-center gap-1 transition-colors ${
               viewport === 'tablet'
-                ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 shadow-xs'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-white dark:bg-[#212121] text-neutral-900 dark:text-neutral-100 shadow-xs'
+                : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200'
             }`}
             title={t('tabletView')}
           >
@@ -99,8 +99,8 @@ export function LivePreviewPanel({
             onClick={() => setViewport('mobile')}
             className={`px-2 py-1 rounded-md text-xs flex items-center gap-1 transition-colors ${
               viewport === 'mobile'
-                ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 shadow-xs'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-white dark:bg-[#212121] text-neutral-900 dark:text-neutral-100 shadow-xs'
+                : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200'
             }`}
             title={t('mobileView')}
           >
@@ -110,7 +110,7 @@ export function LivePreviewPanel({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 me-2">
+          <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400 me-2">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>{t('sandboxNotice')}</span>
           </span>
@@ -119,7 +119,7 @@ export function LivePreviewPanel({
             type="button"
             onClick={onRefresh}
             disabled={bundling}
-            className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+            className="p-1.5 rounded-md text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-200/70 dark:hover:bg-neutral-800 disabled:opacity-50"
             title={t('refresh')}
           >
             <RefreshCw className={`h-3.5 w-3.5 ${bundling ? 'animate-spin' : ''}`} />
@@ -129,7 +129,7 @@ export function LivePreviewPanel({
             type="button"
             onClick={handleOpenNewTab}
             disabled={!bundle?.html}
-            className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+            className="p-1.5 rounded-md text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-200/70 dark:hover:bg-neutral-800 disabled:opacity-50"
             title={t('openInNewTab')}
           >
             <ExternalLink className="h-3.5 w-3.5" />
@@ -138,7 +138,7 @@ export function LivePreviewPanel({
           <button
             type="button"
             onClick={() => setFullscreen((f) => !f)}
-            className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="p-1.5 rounded-md text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-200/70 dark:hover:bg-neutral-800"
             title={t('fullscreen')}
           >
             {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
@@ -172,10 +172,10 @@ export function LivePreviewPanel({
       )}
 
       {/* Sandboxed Iframe Container */}
-      <div className="flex-1 min-h-0 overflow-auto flex justify-center p-3">
+      <div className="flex-1 min-h-0 overflow-auto flex justify-center p-2.5">
         <div
           style={{ width: widthStyle, maxWidth: '100%' }}
-          className="h-full bg-white rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs transition-[width] duration-200"
+          className="h-full bg-white rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden shadow-xs transition-[width] duration-200"
         >
           {bundle?.ok && bundle.html ? (
             <iframe
@@ -185,7 +185,7 @@ export function LivePreviewPanel({
               className="w-full h-full border-0 bg-white"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center p-6 text-center text-sm text-slate-500">
+            <div className="w-full h-full flex items-center justify-center p-6 text-center text-sm text-neutral-500">
               {bundling
                 ? 'Bundling project for sandboxed preview...'
                 : buildErrors.length > 0

@@ -2,6 +2,14 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { getGitHubStatus, type GitHubStatusResponse } from '../github/githubClient.ts';
 import { translate, type TranslationKey } from '../i18n/translations.ts';
 import {
+  getAuthHeaders,
+  setMemoryIdToken,
+  signInWithGoogle,
+  signOutFirebase,
+  subscribeFirebaseIdToken,
+} from '../lib/firebase.ts';
+import {
+  fetchProviderBalances,
   fetchServerCapabilities,
   resetServerModelCooldown,
   testModelConnection,
@@ -21,6 +29,7 @@ import type {
   ConversationFolder,
   FallbackHistoryEntry,
   LanguageCode,
+  LiveProviderBalanceInfo,
   ModelHealthEvent,
   NavRoute,
   Project,
@@ -30,10 +39,16 @@ import type {
   UserSettings,
 } from '../types/index.ts';
 import { createId, maskApiKey } from '../utils/helpers.ts';
+import {
+  computeKeyFingerprint,
+  prepareModelsForImport,
+  type ModelImportOptions,
+  type ModelImportSummary,
+} from '../utils/modelImport.ts';
 
 const DEFAULT_SETTINGS: UserSettings = {
   language: 'en',
-  theme: 'dark',
+  theme: 'light',
   runtimeMode: 'local',
   onboardingCompleted: false,
   defaultSystemInstruction:
@@ -77,14 +92,22 @@ interface AppContextValue {
   deleteModel: (id: string) => Promise<void>;
   duplicateModel: (id: string) => Promise<AIModelConfig | null>;
   bulkSetModelsEnabled: (ids: string[], enabled: boolean) => Promise<void>;
-  exportModelsConfig: () => Array<Omit<AIModelConfig, 'apiKey' | 'credentialRefId' | 'maskedApiKey'>>;
-  importModelsConfig: (items: Array<Partial<AIModelConfig>>) => Promise<number>;
+  exportModelsConfig: () =>
+    Array<
+      Omit<AIModelConfig, 'apiKey' | 'credentialRefId' | 'maskedApiKey' | 'keyFingerprint'>
+    >;
+  importModelsConfig: (
+    items: Array<Partial<AIModelConfig> & Record<string, unknown>>,
+    options?: ModelImportOptions
+  ) => Promise<ModelImportSummary & { importedCount: number }>;
   reorderModels: (orderedIds: string[]) => Promise<void>;
   testModel: (id: string) => Promise<void>;
   testAllEnabledModels: () => Promise<void>;
   recordModelHealth: (id: string, update: ModelHealthUpdateInput) => Promise<void>;
   resetModelHealthCooldown: (id: string) => Promise<void>;
   testingModelIds: Set<string>;
+  liveBalances: Record<string, LiveProviderBalanceInfo>;
+  refreshLiveBalances: () => Promise<void>;
   hasLegacyInlineKeys: boolean;
   migrateKeysToVault: () => Promise<number>;
   conversations: Conversation[];
@@ -121,6 +144,7 @@ interface AppContextValue {
   authUser: AuthUser | null;
   authChecked: boolean;
   databaseConfigured: boolean;
+  loginWithGoogle: () => Promise<AuthUser>;
   loginUser: (email: string, password: string) => Promise<AuthUser>;
   registerUser: (email: string, password: string, displayName: string) => Promise<AuthUser>;
   logoutUser: () => Promise<void>;
@@ -151,6 +175,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [route, setRoute] = useState<NavRoute>('dashboard');
   const [models, setModels] = useState<AIModelConfig[]>([]);
   const [testingModelIds, setTestingModelIds] = useState<Set<string>>(new Set());
+  const [liveBalances, setLiveBalances] = useState<Record<string, LiveProviderBalanceInfo>>({});
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [folders, setFolders] = useState<ConversationFolder[]>([]);
@@ -214,7 +239,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           storageAdapter.getSettings(),
           fetchServerCapabilities(),
           getGitHubStatus(),
-          fetch('/api/auth/me').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+          fetch('/api/auth/me', { headers: getAuthHeaders() })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
         ]);
 
         if (!active) return;
@@ -304,6 +331,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     })();
     return () => {
       active = false;
+    };
+  }, []);
+
+  // Keep Firebase Auth state & in-memory ID token synchronized without localStorage
+  useEffect(() => {
+    let unsub: (() => void) | undefined;
+    try {
+      unsub = subscribeFirebaseIdToken((fbUser, idToken) => {
+        if (!fbUser || !idToken) {
+          setMemoryIdToken(null);
+          return;
+        }
+        setMemoryIdToken(idToken);
+        setAuthUser((prev) => {
+          if (prev && prev.id === fbUser.uid) return prev;
+          fetch('/api/auth/firebase', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${idToken}` },
+          })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+              if (data?.user) {
+                setAuthUser(data.user);
+              }
+            })
+            .catch(() => {});
+          return prev;
+        });
+      });
+    } catch {
+      // Ignore if Firebase SDK is unavailable in an isolated test environment
+    }
+    return () => {
+      if (unsub) unsub();
     };
   }, []);
 
@@ -399,15 +460,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       let credentialRefId = input.credentialRefId;
       let maskedApiKey = input.maskedApiKey;
       let inlineApiKey = input.apiKey;
+      let keyFingerprint = input.keyFingerprint;
 
       if (!input.useServerEnvKey && input.apiKey && input.apiKey.trim()) {
+        const cleanKey = input.apiKey.trim();
+        keyFingerprint = computeKeyFingerprint(cleanKey);
         try {
-          const vaulted = await storeKeyInServerVault(input.apiKey.trim(), input.credentialRefId);
+          const vaulted = await storeKeyInServerVault(cleanKey, input.credentialRefId);
           credentialRefId = vaulted.refId;
           maskedApiKey = vaulted.maskedKey;
           inlineApiKey = undefined;
         } catch {
-          maskedApiKey = maskApiKey(input.apiKey.trim(), false);
+          maskedApiKey = maskApiKey(cleanKey, false);
         }
       }
 
@@ -416,6 +480,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         apiKey: inlineApiKey,
         credentialRefId,
         maskedApiKey,
+        keyFingerprint,
+        baseDisplayName: input.baseDisplayName || input.displayName,
         id: createId('mdl'),
         status: 'untested',
         successCount: 0,
@@ -438,10 +504,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (id: string, patch: Partial<AIModelConfig>) => {
       let resolvedPatch = { ...patch };
       if (!patch.useServerEnvKey && patch.apiKey && patch.apiKey.trim()) {
+        const cleanKey = patch.apiKey.trim();
         const existing = models.find((m) => m.id === id);
+        const keyFingerprint = computeKeyFingerprint(cleanKey);
         try {
           const vaulted = await storeKeyInServerVault(
-            patch.apiKey.trim(),
+            cleanKey,
             patch.credentialRefId ?? existing?.credentialRefId
           );
           resolvedPatch = {
@@ -449,11 +517,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             apiKey: undefined,
             credentialRefId: vaulted.refId,
             maskedApiKey: vaulted.maskedKey,
+            keyFingerprint,
           };
         } catch {
           resolvedPatch = {
             ...resolvedPatch,
-            maskedApiKey: maskApiKey(patch.apiKey.trim(), false),
+            maskedApiKey: maskApiKey(cleanKey, false),
+            keyFingerprint,
           };
         }
       }
@@ -613,56 +683,155 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const exportModelsConfig = useCallback(() => {
     return models.map(
-      ({ apiKey: _k, credentialRefId: _r, maskedApiKey: _m, ...rest }) => rest
+      ({ apiKey: _k, credentialRefId: _r, maskedApiKey: _m, keyFingerprint: _f, ...rest }) => rest
     );
   }, [models]);
 
   const importModelsConfig = useCallback(
-    async (items: Array<Partial<AIModelConfig>>) => {
-      let importedCount = 0;
+    async (
+      items: Array<Partial<AIModelConfig> & Record<string, unknown>>,
+      options?: ModelImportOptions
+    ) => {
+      const { modelsToAdd, existingRenames, summary } = prepareModelsForImport(
+        items,
+        models,
+        options
+      );
+
+      // Deduplicate vault uploads per unique raw key (so 50+ models with 1 key share 1 vault entry)
+      const existingVaultByFp = new Map<string, { refId: string; maskedKey: string }>();
+      for (const existing of models) {
+        if (existing.keyFingerprint && existing.credentialRefId) {
+          existingVaultByFp.set(existing.keyFingerprint, {
+            refId: existing.credentialRefId,
+            maskedKey: existing.maskedApiKey || 'Encrypted',
+          });
+        }
+      }
+
+      const vaultCache = new Map<
+        string,
+        Promise<{ credentialRefId?: string; maskedApiKey?: string; apiKey?: string }>
+      >();
+
+      const resolveImportedKey = (rawKey?: string, fp?: string, isNoKey?: boolean) => {
+        if (isNoKey) {
+          return Promise.resolve({
+            credentialRefId: undefined,
+            maskedApiKey: 'No key needed',
+            apiKey: undefined,
+          });
+        }
+        if (!rawKey) {
+          return Promise.resolve({
+            credentialRefId: undefined,
+            maskedApiKey: undefined,
+            apiKey: undefined,
+          });
+        }
+        if (fp && existingVaultByFp.has(fp)) {
+          const hit = existingVaultByFp.get(fp)!;
+          return Promise.resolve({
+            credentialRefId: hit.refId,
+            maskedApiKey: hit.maskedKey,
+            apiKey: undefined,
+          });
+        }
+        const cacheKey = fp || rawKey;
+        if (!vaultCache.has(cacheKey)) {
+          vaultCache.set(
+            cacheKey,
+            (async () => {
+              try {
+                const vaulted = await storeKeyInServerVault(rawKey);
+                return {
+                  credentialRefId: vaulted.refId,
+                  maskedApiKey: vaulted.maskedKey,
+                  apiKey: undefined,
+                };
+              } catch {
+                return {
+                  credentialRefId: undefined,
+                  maskedApiKey: maskApiKey(rawKey, false),
+                  apiKey: rawKey,
+                };
+              }
+            })()
+          );
+        }
+        return vaultCache.get(cacheKey)!;
+      };
+
       const startPriority = models.length + 1;
+      const now = Date.now();
       const newModels: AIModelConfig[] = [];
 
-      for (const item of items) {
-        if (!item?.modelId || !item?.protocol) continue;
+      for (let i = 0; i < modelsToAdd.length; i += 1) {
+        const prepared = modelsToAdd[i];
+        const keyInfo = await resolveImportedKey(
+          prepared.rawApiKey,
+          prepared.keyFingerprint,
+          prepared.isNoKeyNeeded
+        );
+
         newModels.push({
           id: createId('mdl'),
-          displayName: item.displayName || item.modelId,
-          providerName: item.providerName || 'Custom Provider',
-          modelId: item.modelId,
-          baseUrl: item.baseUrl,
-          useServerEnvKey: Boolean(item.useServerEnvKey),
-          protocol: item.protocol,
-          priority: startPriority + importedCount,
-          enabled: item.enabled ?? true,
-          maxContextWindow: item.maxContextWindow,
-          maxOutputTokens: item.maxOutputTokens,
-          capabilities: item.capabilities,
-          roleTags: item.roleTags,
-          customHeaders: item.customHeaders,
-          customConfig: item.customConfig,
-          pricingTier: item.pricingTier || 'unspecified',
-          pricing: item.pricing,
+          displayName: prepared.displayName,
+          baseDisplayName: prepared.baseDisplayName,
+          accountIndex: prepared.accountIndex,
+          providerName: prepared.providerName,
+          modelId: prepared.modelId,
+          baseUrl: prepared.baseUrl,
+          apiKey: keyInfo.apiKey,
+          credentialRefId: keyInfo.credentialRefId,
+          maskedApiKey: keyInfo.maskedApiKey,
+          keyFingerprint: prepared.keyFingerprint,
+          useServerEnvKey: prepared.useServerEnvKey,
+          protocol: prepared.protocol,
+          priority: startPriority + i,
+          enabled: prepared.enabled,
+          maxContextWindow: prepared.maxContextWindow,
+          maxOutputTokens: prepared.maxOutputTokens,
+          capabilities: prepared.capabilities,
+          roleTags: prepared.roleTags,
+          customHeaders: prepared.customHeaders,
+          customConfig: prepared.customConfig,
+          pricingTier: prepared.pricingTier,
+          pricing: prepared.pricing,
           status: 'untested',
           successCount: 0,
           failureCount: 0,
           consecutiveFailures: 0,
           healthHistory: [],
-          createdAt: Date.now(),
+          createdAt: now + i,
         });
-        importedCount += 1;
       }
 
-      if (newModels.length > 0) {
+      if (newModels.length > 0 || existingRenames.length > 0) {
+        const renameLookup = new Map(existingRenames.map((r) => [r.id, r]));
         setModels((prev) => {
-          const next = [...prev, ...newModels].sort((a, b) => a.priority - b.priority);
+          const updatedExisting = prev.map((m) => {
+            const rename = renameLookup.get(m.id);
+            if (!rename) return m;
+            return {
+              ...m,
+              displayName: rename.displayName,
+              baseDisplayName: rename.baseDisplayName,
+              accountIndex: rename.accountIndex,
+            };
+          });
+          const next = [...updatedExisting, ...newModels].sort((a, b) => a.priority - b.priority);
           storageAdapter.saveModels(next);
           return next;
         });
       }
-      return importedCount;
+
+      return {
+        ...summary,
+        importedCount: newModels.length,
+      };
     },
-    [models.length]
+    [models]
   );
 
   const reorderModels = useCallback(async (orderedIds: string[]) => {
@@ -696,6 +865,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           errorKind: result.errorKind,
           message: result.message,
         });
+        if (result.rateLimit) {
+          const capturedRateLimit = result.rateLimit;
+          setLiveBalances((prev) => ({
+            ...prev,
+            [id]: capturedRateLimit,
+          }));
+        }
         if (result.detectedCapabilities) {
           await updateModel(id, {
             capabilities: {
@@ -740,6 +916,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await testModel(mdl.id);
     }
   }, [models, testModel]);
+
+  const refreshLiveBalances = useCallback(async () => {
+    if (models.length === 0) return;
+    try {
+      const balances = await fetchProviderBalances(models);
+      if (Object.keys(balances).length > 0) {
+        setLiveBalances((prev) => ({ ...prev, ...balances }));
+      }
+    } catch {
+      // Non-fatal if offline or provider balance lookup fails
+    }
+  }, [models]);
 
   const saveConversation = useCallback(async (conv: Conversation) => {
     setConversations((prev) => {
@@ -1011,6 +1199,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await storageAdapter.clearUsageRecords();
   }, []);
 
+  const loginWithGoogle = useCallback(async (): Promise<AuthUser> => {
+    const { idToken } = await signInWithGoogle();
+    setMemoryIdToken(idToken);
+    const res = await fetch('/api/auth/firebase', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${idToken}` },
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Google sign-in failed.');
+    setAuthUser(json.user);
+    await refreshGitHubStatus();
+    return json.user as AuthUser;
+  }, [refreshGitHubStatus]);
+
   const loginUser = useCallback(
     async (email: string, password: string): Promise<AuthUser> => {
       const res = await fetch('/api/auth/login', {
@@ -1044,7 +1246,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logoutUser = useCallback(async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    setMemoryIdToken(null);
+    await signOutFirebase().catch(() => {});
+    await fetch('/api/auth/logout', { method: 'POST', headers: getAuthHeaders() });
     setAuthUser(null);
     await refreshGitHubStatus();
   }, [refreshGitHubStatus]);
@@ -1054,7 +1258,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const backup = await storageAdapter.exportBackup();
     const res = await fetch('/api/workspace/state', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         ownerUserId: authUser.id,
         models: backup.models,
@@ -1072,7 +1276,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const pullWorkspaceFromCloud = useCallback(async () => {
     if (!authUser) throw new Error('Sign in to restore your hosted workspace.');
-    const res = await fetch('/api/workspace/state');
+    const res = await fetch('/api/workspace/state', { headers: getAuthHeaders() });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || 'Failed to load hosted workspace.');
     const payload: WorkspaceBackupPayload = {
@@ -1234,6 +1438,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       recordModelHealth,
       resetModelHealthCooldown,
       testingModelIds,
+      liveBalances,
+      refreshLiveBalances,
       hasLegacyInlineKeys,
       migrateKeysToVault,
       conversations,
@@ -1266,6 +1472,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       authUser,
       authChecked,
       databaseConfigured,
+      loginWithGoogle,
       loginUser,
       registerUser,
       logoutUser,
@@ -1303,6 +1510,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       recordModelHealth,
       resetModelHealthCooldown,
       testingModelIds,
+      liveBalances,
+      refreshLiveBalances,
       hasLegacyInlineKeys,
       migrateKeysToVault,
       conversations,
@@ -1333,6 +1542,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       authUser,
       authChecked,
       databaseConfigured,
+      loginWithGoogle,
       loginUser,
       registerUser,
       logoutUser,

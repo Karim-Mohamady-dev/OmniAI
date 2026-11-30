@@ -99,6 +99,24 @@ export interface AdapterStreamChunk {
   finishReason?: string;
 }
 
+export interface LiveProviderBalanceInfo {
+  source: 'provider-api' | 'rate-limit-headers' | 'local-budget' | 'usage-only';
+  fetchedAt: number;
+  currency?: string;
+  limitUsd?: number;
+  usedUsd?: number;
+  remainingUsd?: number;
+  limitRequests?: number;
+  usedRequests?: number;
+  remainingRequests?: number;
+  limitTokens?: number;
+  usedTokens?: number;
+  remainingTokens?: number;
+  resetTokens?: string;
+  resetRequests?: string;
+  note?: string;
+}
+
 export interface ConnectionTestResult {
   ok: boolean;
   latencyMs: number;
@@ -106,6 +124,7 @@ export interface ConnectionTestResult {
   errorKind?: AdapterErrorKind;
   modelReported?: string;
   detectedCapabilities?: Partial<ModelCapabilities>;
+  rateLimit?: LiveProviderBalanceInfo;
 }
 
 export type DiagnosticCategory =
